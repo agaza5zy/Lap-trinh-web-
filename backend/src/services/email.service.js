@@ -1,5 +1,6 @@
 import { getAppUrl } from '../config/urls.js';
 import nodemailer from 'nodemailer';
+import { HttpError } from '../utils/httpError.js';
 
 function getTransport() {
   if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASS) return null;
@@ -9,6 +10,12 @@ function getTransport() {
     secure: String(process.env.SMTP_SECURE || 'true') === 'true',
     auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
   });
+}
+
+export function requireVerificationEmailTransport() {
+  if (process.env.NODE_ENV === 'production' && !getTransport()) {
+    throw new HttpError(503, 'Chưa cấu hình SMTP để gửi mã xác minh Gmail.', 'EMAIL_NOT_CONFIGURED');
+  }
 }
 
 export async function sendVerificationEmail({ to, name, token }) {

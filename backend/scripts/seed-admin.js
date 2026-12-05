@@ -2,8 +2,11 @@ import 'dotenv/config';
 import bcrypt from 'bcryptjs';
 import pool from '../src/config/db.js';
 
-const email = process.env.SEED_ADMIN_EMAIL || 'admin@vnhotel.vn';
-const password = process.env.SEED_ADMIN_PASSWORD || 'Admin@12345';
+const email = process.env.SEED_ADMIN_EMAIL;
+const password = process.env.SEED_ADMIN_PASSWORD;
+if (!email || !/^\S+@\S+\.\S+$/.test(email) || !password || password.length < 12) {
+  throw new Error('Cần cấu hình SEED_ADMIN_EMAIL và SEED_ADMIN_PASSWORD (ít nhất 12 ký tự) trong môi trường riêng. Không dùng tài khoản admin mặc định.');
+}
 const hash = await bcrypt.hash(password, 12);
 const [rows] = await pool.execute('SELECT user_id FROM users WHERE email=? LIMIT 1', [email]);
 if (rows.length) {
@@ -12,5 +15,4 @@ if (rows.length) {
   await pool.execute("INSERT INTO users (full_name,email,password_hash,role,status,email_verified,auth_provider) VALUES ('Quản trị viên',?,?, 'admin','active',1,'local')", [email, hash]);
 }
 console.log(`Admin ready: ${email}`);
-if (!process.env.SEED_ADMIN_PASSWORD) console.log('Mật khẩu mặc định: Admin@12345 (hãy đổi ngay sau lần đăng nhập đầu tiên).');
 await pool.end();

@@ -27,7 +27,8 @@ export function publicUser(user) {
   return {
     id: user.user_id,
     fullName: user.full_name,
-    email: user.email,
+    username: user.username || null,
+    email: user.email || null,
     phone: user.phone || '',
     role: user.role,
     authProvider: user.auth_provider || 'local',

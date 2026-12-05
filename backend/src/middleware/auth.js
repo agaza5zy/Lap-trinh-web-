@@ -10,7 +10,7 @@ export async function authenticate(req, res, next) {
       issuer: 'vnhotel-api', audience: 'vnhotel-web',
     });
     const [rows] = await pool.execute(
-      `SELECT user_id, full_name, email, phone, role, status, email_verified, auth_provider
+      `SELECT user_id, full_name, username, email, phone, role, status, email_verified, auth_provider
        FROM users WHERE user_id = ? LIMIT 1`, [Number(payload.sub)],
     );
     if (!rows.length || rows[0].status !== 'active') {

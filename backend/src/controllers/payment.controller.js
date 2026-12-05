@@ -3,8 +3,9 @@ import { SINGLE_HOTEL_CITY } from '../config/hotel.js';
 import pool from '../config/db.js';
 import { HttpError } from '../utils/httpError.js';
 import { hmacSha256, safeEqual } from '../utils/security.js';
+import { serializeVnpay, signVnpay, verifyVnpay } from '../utils/vnpay.js';
 
-const providerMethod = { cash: 'cash', bank_transfer: 'bank_transfer', momo: 'e_wallet', zalopay: 'e_wallet', paypal: 'card' };
+const providerMethod = { cash: 'cash', bank_transfer: 'bank_transfer', momo: 'e_wallet', zalopay: 'e_wallet', paypal: 'card', vnpay: 'bank_transfer' };
 
 export function paymentConfig(_req, res) {
   const bankReady = Boolean(process.env.BANK_BIN && process.env.BANK_ACCOUNT_NO && process.env.BANK_ACCOUNT_NAME);
@@ -14,6 +15,7 @@ export function paymentConfig(_req, res) {
       { id: 'bank_transfer', label: 'Chuyển khoản ngân hàng', enabled: bankReady, description: 'Quét VietQR bằng ứng dụng ngân hàng.' },
       { id: 'momo', label: 'Ví MoMo', enabled: Boolean(process.env.MOMO_PARTNER_CODE && process.env.MOMO_ACCESS_KEY && process.env.MOMO_SECRET_KEY), description: 'Thanh toán qua cổng MoMo.' },
       { id: 'zalopay', label: 'ZaloPay', enabled: Boolean(process.env.ZALOPAY_APP_ID && process.env.ZALOPAY_KEY1 && process.env.ZALOPAY_KEY2), description: 'Thanh toán qua cổng ZaloPay.' },
+      { id: 'vnpay', label: 'VNPAY · Ngân hàng / QR', enabled: Boolean(process.env.VNPAY_TMN_CODE && process.env.VNPAY_HASH_SECRET), description: 'Thanh toán VNPAY Sandbox bằng thẻ ATM, ngân hàng hoặc QR (tùy tài khoản thử nghiệm).' },
       { id: 'paypal', label: 'PayPal', enabled: Boolean(process.env.PAYPAL_CLIENT_ID && process.env.PAYPAL_CLIENT_SECRET && Number(process.env.PAYPAL_VND_PER_USD) > 0), description: 'Thanh toán quốc tế, quy đổi sang USD theo tỷ giá cấu hình.' },
     ],
     bank: bankReady ? { name: process.env.BANK_NAME || 'Ngân hàng', accountNo: process.env.BANK_ACCOUNT_NO, accountName: process.env.BANK_ACCOUNT_NAME, demoMode: String(process.env.BANK_TRANSFER_DEMO || 'false') === 'true' } : null,
@@ -64,6 +66,7 @@ export async function createPayment(req, res) {
     if (provider === 'momo') result = await createMomoPayment(booking, paymentId);
     if (provider === 'zalopay') result = await createZaloPayment(booking, paymentId, req.user);
     if (provider === 'paypal') result = await createPayPalPayment(booking, paymentId);
+    if (provider === 'vnpay') result = createVnpayPayment(booking, paymentId, req);
     await pool.execute('UPDATE payments SET gateway_order_id=?, gateway_payload=? WHERE payment_id=?', [
       result.gatewayOrderId || null, JSON.stringify(result.payload || result), paymentId,
     ]);
@@ -81,6 +84,7 @@ function assertProviderConfigured(provider) {
     momo: Boolean(process.env.MOMO_PARTNER_CODE && process.env.MOMO_ACCESS_KEY && process.env.MOMO_SECRET_KEY),
     zalopay: Boolean(process.env.ZALOPAY_APP_ID && process.env.ZALOPAY_KEY1 && process.env.ZALOPAY_KEY2),
     paypal: Boolean(process.env.PAYPAL_CLIENT_ID && process.env.PAYPAL_CLIENT_SECRET && Number(process.env.PAYPAL_VND_PER_USD) > 0),
+    vnpay: Boolean(process.env.VNPAY_TMN_CODE && process.env.VNPAY_HASH_SECRET),
   };
   if (!configured[provider]) throw new HttpError(503, `Phương thức ${provider} chưa được cấu hình thông tin merchant trong backend/.env.`, 'PAYMENT_NOT_CONFIGURED');
 }
@@ -102,6 +106,79 @@ function createBankTransfer(booking, paymentId) {
     note: 'Quét mã QR và chuyển khoản đúng số tiền, đúng nội dung. Hệ thống chỉ xác nhận sau khi đối soát giao dịch.',
     payload: { transferContent, amount, bankBin: process.env.BANK_BIN },
   };
+}
+
+function vnpayDate(date) {
+  // vnp_CreateDate expects yyyyMMddHHmmss in GMT+7.
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Ho_Chi_Minh', hour12: false, year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
+  }).formatToParts(date);
+  const value = (key) => parts.find((item) => item.type === key)?.value || '';
+  return `${value('year')}${value('month')}${value('day')}${value('hour')}${value('minute')}${value('second')}`;
+}
+
+function createVnpayPayment(booking, paymentId, req) {
+  const orderId = `VNH${paymentId}`;
+  const amount = Number(booking.total_amount);
+  if (!Number.isSafeInteger(amount) || amount <= 0) throw new HttpError(400, 'Số tiền VNPAY không hợp lệ.', 'VNPAY_AMOUNT_INVALID');
+  const now = new Date();
+  const clientIp = String(req.ip || '127.0.0.1').replace(/^::ffff:/, '').slice(0, 45);
+  const params = {
+    vnp_Version: '2.1.0', vnp_Command: 'pay', vnp_TmnCode: process.env.VNPAY_TMN_CODE,
+    vnp_Amount: String(amount * 100), vnp_CreateDate: vnpayDate(now), vnp_CurrCode: 'VND',
+    vnp_IpAddr: clientIp, vnp_Locale: 'vn', vnp_OrderInfo: `Thanh toan VNHotel ${booking.booking_code}`,
+    vnp_OrderType: 'other', vnp_ReturnUrl: `${getApiUrl()}/api/payments/vnpay/return`,
+    vnp_TxnRef: orderId,
+  };
+  const hash = signVnpay(params, process.env.VNPAY_HASH_SECRET);
+  const base = process.env.VNPAY_ENV === 'production' ? 'https://pay.vnpay.vn/vpcpay.html' : 'https://sandbox.vnpayment.vn/paymentv2/vpcpay.html';
+  const redirectUrl = `${base}?${serializeVnpay(params)}&vnp_SecureHash=${hash}`;
+  return { gatewayOrderId: orderId, redirectUrl, payload: { orderId, amount, environment: process.env.VNPAY_ENV === 'production' ? 'production' : 'sandbox' } };
+}
+
+function validVnpayCallback(query) {
+  return verifyVnpay(query, process.env.VNPAY_HASH_SECRET)
+    && String(query.vnp_TmnCode || '') === String(process.env.VNPAY_TMN_CODE || '')
+    && /^VNH\d+$/.test(String(query.vnp_TxnRef || ''))
+    && /^\d+$/.test(String(query.vnp_Amount || ''));
+}
+
+export async function vnpayIpn(req, res) {
+  const query = req.query || {};
+  if (!validVnpayCallback(query)) return res.json({ RspCode: '97', Message: 'Invalid checksum' });
+  const orderId = String(query.vnp_TxnRef);
+  const amount = Number(query.vnp_Amount) / 100;
+  const [payments] = await pool.execute('SELECT payment_id, booking_id, amount, status FROM payments WHERE provider=? AND gateway_order_id=? LIMIT 1', ['vnpay', orderId]);
+  if (!payments.length) return res.json({ RspCode: '01', Message: 'Order not found' });
+  if (Number(payments[0].amount) !== amount) return res.json({ RspCode: '04', Message: 'Invalid amount' });
+  if (payments[0].status === 'paid') return res.json({ RspCode: '02', Message: 'Already confirmed' });
+  if (payments[0].status !== 'pending') return res.json({ RspCode: '02', Message: 'Payment no longer pending' });
+  try {
+    if (String(query.vnp_ResponseCode) === '00' && String(query.vnp_TransactionStatus) === '00') {
+      const transactionCode = String(query.vnp_TransactionNo || '');
+      if (!transactionCode) return res.json({ RspCode: '99', Message: 'Missing transaction reference' });
+      await markPaid({ provider: 'vnpay', gatewayOrderId: orderId, amount, transactionCode: `VNP-${transactionCode}` });
+    } else {
+      await pool.execute("UPDATE payments SET status='failed' WHERE payment_id=? AND status='pending'", [payments[0].payment_id]);
+    }
+    return res.json({ RspCode: '00', Message: 'Confirm Success' });
+  } catch (error) {
+    console.error('[VNPAY IPN] verification/transaction failed:', error.message);
+    return res.json({ RspCode: '99', Message: 'Unknown error' });
+  }
+}
+
+export async function vnpayReturn(req, res) {
+  const query = req.query || {};
+  if (!validVnpayCallback(query)) return res.status(400).send('VNPAY response signature invalid.');
+  const [rows] = await pool.execute(
+    `SELECT b.booking_code FROM payments p JOIN bookings b ON b.booking_id=p.booking_id
+     WHERE p.provider='vnpay' AND p.gateway_order_id=? LIMIT 1`, [String(query.vnp_TxnRef)],
+  );
+  if (!rows.length) return res.status(404).send('Payment not found.');
+  // A browser Return URL is NOT proof of payment. Only signed server-to-server IPN can mark paid.
+  res.redirect(303, `${getAppUrl()}/payment-result?provider=vnpay&booking=${encodeURIComponent(rows[0].booking_code)}`);
 }
 
 async function createMomoPayment(booking, paymentId) {
@@ -184,10 +261,11 @@ async function createPayPalPayment(booking, paymentId) {
 export async function momoIpn(req, res) {
   const body = req.body || {};
   const keys = ['accessKey', 'amount', 'extraData', 'message', 'orderId', 'orderInfo', 'orderType', 'partnerCode', 'payType', 'requestId', 'responseTime', 'resultCode', 'transId'];
-  const raw = keys.map((key) => `${key}=${body[key] ?? ''}`).join('&');
+  const raw = keys.map((key) => `${key}=${key === 'accessKey' ? (process.env.MOMO_ACCESS_KEY || '') : (body[key] ?? '')}`).join('&');
   const expected = hmacSha256(process.env.MOMO_SECRET_KEY || '', raw);
-  if (!process.env.MOMO_SECRET_KEY || body.partnerCode !== process.env.MOMO_PARTNER_CODE || body.accessKey !== process.env.MOMO_ACCESS_KEY || !safeEqual(expected, body.signature)) return res.status(400).json({ message: 'Invalid signature' });
+  if (!process.env.MOMO_SECRET_KEY || body.partnerCode !== process.env.MOMO_PARTNER_CODE || (body.accessKey && body.accessKey !== process.env.MOMO_ACCESS_KEY) || !safeEqual(expected, body.signature)) return res.status(400).json({ message: 'Invalid signature' });
   if (Number(body.resultCode) === 0) await markPaid({ provider: 'momo', gatewayOrderId: body.orderId, amount: Number(body.amount), transactionCode: String(body.transId || '') });
+  else await pool.execute("UPDATE payments SET status='failed' WHERE provider='momo' AND gateway_order_id=? AND status='pending'", [body.orderId]);
   res.json({ message: 'success' });
 }
 
@@ -221,6 +299,7 @@ async function markPaid({ provider, gatewayOrderId, amount, transactionCode }) {
     const [bookingRows] = await connection.execute('SELECT status FROM bookings WHERE booking_id=? LIMIT 1 FOR UPDATE', [payment.booking_id]);
     if (!bookingRows.length || bookingRows[0].status === 'cancelled') throw new HttpError(409, 'Đơn đã bị hủy, không thể ghi nhận thanh toán.', 'BOOKING_CANCELLED');
     if (Number(payment.amount) !== Number(amount)) throw new HttpError(400, 'Số tiền callback không khớp.', 'PAYMENT_AMOUNT_MISMATCH');
+    if (payment.status === 'failed') throw new HttpError(409, 'Giao dịch đã thất bại hoặc không còn hợp lệ.', 'PAYMENT_ALREADY_FAILED');
     if (payment.status !== 'paid') {
       await connection.execute("UPDATE payments SET status='paid', transaction_code=?, paid_at=UTC_TIMESTAMP() WHERE payment_id=?", [transactionCode || null, payment.payment_id]);
       await connection.execute("UPDATE bookings SET status='confirmed' WHERE booking_id=? AND status='pending'", [payment.booking_id]);

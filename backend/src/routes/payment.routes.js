@@ -9,6 +9,8 @@ router.post('/', authenticate, asyncHandler(controller.createPayment));
 router.post('/paypal/capture', authenticate, asyncHandler(controller.capturePayPal));
 router.post('/momo/ipn', asyncHandler(controller.momoIpn));
 router.post('/zalopay/callback', asyncHandler(controller.zaloCallback));
+router.get('/vnpay/ipn', asyncHandler(controller.vnpayIpn));
+router.get('/vnpay/return', asyncHandler(controller.vnpayReturn));
 router.get('/booking/:bookingCode', authenticate, asyncHandler(controller.paymentStatus));
 router.patch('/:id/confirm-bank', authenticate, requireRole('admin', 'staff'), asyncHandler(controller.confirmBankTransfer));
 router.patch('/:id/confirm-cash', authenticate, requireRole('admin', 'staff'), asyncHandler(controller.confirmCashPayment));
