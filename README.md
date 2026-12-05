@@ -5,7 +5,7 @@ VNHotel là đồ án môn học mô phỏng **một khách sạn duy nhất t�
 ## 1. Phạm vi và vai trò
 
 ### Khách hàng
-- Đăng ký/đăng nhập bằng email, Google hoặc Apple.
+- Đăng ký/đăng nhập bằng tên người dùng hoặc Gmail/mật khẩu, Google hoặc Apple (sau khi cấp Services ID hợp lệ).
 - Tìm phòng tại VNHotel Đà Lạt theo ngày nhận phòng, ngày trả phòng và số khách.
 - Xem hạng phòng, tiện nghi, giá và **số phòng vật lý còn trống trong đúng khoảng ngày đã chọn**.
 - Tạo đơn đặt phòng; backend kiểm tra tồn phòng lần cuối trong transaction để tránh đặt trùng.
@@ -30,7 +30,7 @@ VNHotel là đồ án môn học mô phỏng **một khách sạn duy nhất t�
 1. Khách chọn ngày và số khách; website gọi API kiểm tra số phòng còn trống.
 2. Khách chọn hạng phòng và tạo đơn. Backend khóa loại phòng, tìm một phòng vật lý không bị trùng lịch và tạo đơn ở trạng thái `pending`.
 3. Khách chọn phương thức thanh toán:
-   - Thanh toán trực tuyến (MoMo/ZaloPay/PayPal): hệ thống xác nhận khi callback/capture hợp lệ.
+   - Thanh toán trực tuyến (VNPAY/MoMo/ZaloPay/PayPal): hệ thống xác nhận khi callback/capture hợp lệ.
    - Chuyển khoản: đơn chờ lễ tân đối soát giao dịch.
    - Tiền mặt tại khách sạn: đơn chờ lễ tân xác nhận đã thu tiền tại quầy.
 4. Khi thanh toán được xác nhận, payment chuyển `paid` và booking chuyển `confirmed`.
@@ -61,9 +61,12 @@ Nếu bạn đã có TiDB `hotel_booking` chứa dữ liệu, **không chạy l�
 
 ```text
 database/migrations/20261120_single_hotel_dalat.sql
+database/migrations/20261129_username_accounts.sql
 ```
 
-Migration chỉ chuyển các khách sạn ngoài Đà Lạt sang `inactive`, không xóa khách sạn, phòng, đơn hoặc thanh toán cũ. Các API của phiên bản này chỉ truy vấn khách sạn có `city = 'Đà Lạt'`.
+Migration đầu chuyển các khách sạn ngoài Đà Lạt sang `inactive`; migration thứ hai bổ sung đăng nhập bằng username và bảng liên kết OAuth, không xóa tài khoản cũ. Migration 20261129 phải chạy trước khi upload phiên bản mã nguồn mới.
+
+Migration giới hạn khách sạn chỉ chuyển các khách sạn ngoài Đà Lạt sang `inactive`, không xóa khách sạn, phòng, đơn hoặc thanh toán cũ. Các API của phiên bản này chỉ truy vấn khách sạn có `city = 'Đà Lạt'`.
 
 Kiểm tra sau migration:
 
@@ -110,7 +113,7 @@ Tạo tài khoản quản trị:
 npm run seed:admin
 ```
 
-Nếu không đặt biến seed, script dùng tài khoản demo `admin@vnhotel.vn` / `Admin@12345`; hãy đổi mật khẩu ngay sau lần đăng nhập đầu tiên. Sau đó chạy:
+Trước khi chạy seed, phải đặt `SEED_ADMIN_EMAIL` và `SEED_ADMIN_PASSWORD` (ít nhất 12 ký tự) trong `backend/.env`. Không còn mật khẩu admin mặc định trong mã nguồn. Sau đó chạy:
 
 ```powershell
 npm run dev
@@ -163,6 +166,7 @@ Mở `http://localhost:5173`.
 
 - **Thanh toán tại khách sạn:** khách chọn khi checkout; lễ tân xác nhận đã thu tiền bằng nút “Xác nhận đã thu”.
 - **Chuyển khoản VietQR:** cấu hình `BANK_BIN`, `BANK_ACCOUNT_NO`, `BANK_ACCOUNT_NAME`; lễ tân đối soát trước khi xác nhận. Giá trị mẫu trong `.env.example` là DEMO, không dùng nhận tiền thật.
+- **VNPAY:** cần `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET` từ tài khoản Sandbox và khai báo IPN `/api/payments/vnpay/ipn`. Return URL là `/api/payments/vnpay/return`. Chỉ IPN chữ ký hợp lệ mới có thể cập nhật trạng thái đã trả tiền.
 - **MoMo/ZaloPay:** cần merchant credentials và callback URL công khai HTTPS. Backend xác minh chữ ký callback.
 - **PayPal:** cần REST App credentials và tỷ giá VND/USD được đơn vị vận hành cập nhật.
 
@@ -185,6 +189,8 @@ Mở `http://localhost:5173`.
 | POST | `/api/bookings` | Tạo đơn, cần đăng nhập |
 | GET | `/api/bookings/my` | Lịch sử đơn của tài khoản |
 | POST | `/api/payments` | Tạo giao dịch |
+| GET | `/api/payments/vnpay/ipn` | Nhận IPN VNPAY và xác minh chữ ký |
+| GET | `/api/payments/vnpay/return` | Điều hướng người dùng sau khi VNPAY trả về |
 | GET | `/api/payments/config` | Phương thức thanh toán đang bật |
 | PATCH | `/api/payments/:id/confirm-bank` | Lễ tân đối soát chuyển khoản |
 | PATCH | `/api/payments/:id/confirm-cash` | Lễ tân xác nhận thu tiền mặt |
@@ -203,3 +209,13 @@ npm run build
 ```
 
 Kiểm thử thực tế trên TiDB: tìm phòng với hai khoảng ngày khác nhau, tạo đơn, thử tạo đơn trùng, xác nhận thanh toán tiền mặt/chuyển khoản ở vai trò lễ tân, nhận phòng và trả phòng. Việc build thành công chưa thay thế kiểm thử trên database production.
+
+
+## 12. Bổ sung phiên bản 29/11/2026
+
+- Đăng ký tài khoản username/mật khẩu **không cần email**; khi đặt phòng phải nhập email liên hệ.
+- Đăng ký bằng Gmail/mật khẩu có xác minh email qua SMTP. Trên production, phải thiết lập SMTP; không cấp token xác minh phát triển cho người dùng.
+- Đăng nhập bằng Gmail hoặc username. Tài khoản OAuth Google/Apple được liên kết qua `oauth_identities`; nếu địa chỉ email đã được xác minh, có thể kết hợp nhiều phương thức đăng nhập.
+- VNPAY 2.1.0: tạo URL có HMAC SHA512; kiểm tra chữ ký/số tiền/trạng thái qua IPN; return browser không đánh dấu paid.
+- Khi chưa có merchant credentials, phương thức bị ẩn/khóa lựa chọn: **không tự mô phỏng giao dịch thật**.
+- Xem `HUONG_DAN_CAU_HINH_VA_KIEM_THU.md` để cấu hình Vercel, migration và kịch bản nghiệm thu.
