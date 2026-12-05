@@ -18,6 +18,7 @@ export default function Booking() {
   const [promotionCode, setPromotionCode] = useState('');
   const [note, setNote] = useState('');
   const [phone, setPhone] = useState(user?.phone || '');
+  const [guestEmail, setGuestEmail] = useState(user?.email || '');
   const [loading, setLoading] = useState(false);
   const [availabilityLoading, setAvailabilityLoading] = useState(true);
   const [error, setError] = useState('');
@@ -51,7 +52,7 @@ export default function Booking() {
     if (!phone.trim()) return setError('Vui lòng nhập số điện thoại liên hệ.');
     try {
       setLoading(true);
-      const result = await createBooking({ roomTypeId: room.id, checkIn, checkOut, numGuests: Number(guests), guestName: user.fullName, guestEmail: user.email, guestPhone: phone, promotionCode, note });
+      const result = await createBooking({ roomTypeId: room.id, checkIn, checkOut, numGuests: Number(guests), guestName: user.fullName, guestEmail, guestPhone: phone, promotionCode, note });
       navigate(`/checkout/${result.booking.bookingCode}`);
     } catch (err) {
       setError(err.response?.data?.message || 'Không thể tạo đơn đặt phòng.');
@@ -70,7 +71,7 @@ export default function Booking() {
       <label>Số khách<select value={guests} onChange={(e) => setGuests(e.target.value)}>{Array.from({ length: room?.capacity || 4 }, (_, index) => index + 1).map((n) => <option value={n} key={n}>{n} khách</option>)}</select></label>
       {availabilityLoading ? <div className="alert alert-info">Đang kiểm tra số phòng còn trống…</div> : room && <div className={`availability-result ${available > 0 ? 'available' : 'unavailable'}`}><span className="availability-dot" />{available > 0 ? `Còn ${available} phòng cho khoảng ngày này` : 'Hết phòng trong khoảng ngày bạn chọn'}</div>}
       <div className="form-section-title"><span>02</span><div><h3>Thông tin người đặt</h3><p>Thông tin được dùng để gửi xác nhận đơn.</p></div></div>
-      <label>Họ và tên<input value={user.fullName} readOnly /></label><label>Email<input value={user.email} readOnly /></label><label>Số điện thoại<input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="09xxxxxxxx" required /></label><label>Mã ưu đãi (nếu có)<input value={promotionCode} onChange={(e) => setPromotionCode(e.target.value.toUpperCase())} placeholder="VD: WELCOME10" /></label><label>Yêu cầu thêm<textarea rows="3" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Giờ nhận phòng dự kiến, yêu cầu giường…" /></label>
+      <label>Họ và tên<input value={user.fullName} readOnly /></label><label>Email liên hệ đặt phòng<input type="email" required value={guestEmail} onChange={(e) => setGuestEmail(e.target.value)} placeholder="email@example.com" /></label><label>Số điện thoại<input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="09xxxxxxxx" required /></label><label>Mã ưu đãi (nếu có)<input value={promotionCode} onChange={(e) => setPromotionCode(e.target.value.toUpperCase())} placeholder="VD: WELCOME10" /></label><label>Yêu cầu thêm<textarea rows="3" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Giờ nhận phòng dự kiến, yêu cầu giường…" /></label>
       {error && <div className="alert alert-error">{error}</div>}
       <button className="btn btn-wide" type="submit" disabled={loading || availabilityLoading || !room || available < 1}>{loading ? 'Đang tạo đơn…' : available < 1 ? 'Hiện không còn phòng' : 'Tạo đơn & chọn thanh toán ↗'}</button>
       <p className="form-footnote">Đơn sẽ ở trạng thái chờ xác nhận cho đến khi thanh toán được hệ thống hoặc lễ tân xác minh. Việc tạo đơn sẽ kiểm tra tồn phòng lại ở máy chủ.</p>

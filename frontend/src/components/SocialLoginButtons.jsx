@@ -149,7 +149,7 @@ export default function SocialLoginButtons({ onError }) {
     setAppleBusy(true);
     try {
       await loadScript(
-        'https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid.auth.js',
+        'https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/en_US/appleid.auth.js',
         'apple-signin-js',
         () => Boolean(window.AppleID?.auth),
       );

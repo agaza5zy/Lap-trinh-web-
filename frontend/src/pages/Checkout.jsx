@@ -4,7 +4,7 @@ import { createPayment, getPaymentConfig } from '../api/payments';
 import { getMyBookings } from '../api/bookings';
 import { money } from '../data/rooms';
 
-const methodIcon = { cash: '₫', bank_transfer: '▦', momo: 'M', paypal: 'P', zalopay: 'Z' };
+const methodIcon = { cash: '₫', bank_transfer: '▦', momo: 'M', paypal: 'P', zalopay: 'Z', vnpay: 'V' };
 
 export default function Checkout() {
   const { bookingCode } = useParams();
