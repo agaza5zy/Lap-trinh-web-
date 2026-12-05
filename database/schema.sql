@@ -10,7 +10,7 @@ USE hotel_booking;
 
 SET FOREIGN_KEY_CHECKS = 0;
 DROP VIEW  IF EXISTS v_hotel_rating;
-DROP TABLE IF EXISTS oauth_login_challenges, reviews, payments, booking_services, booking_details, bookings,
+DROP TABLE IF EXISTS oauth_identities, oauth_login_challenges, reviews, payments, booking_services, booking_details, bookings,
                      promotions, room_type_amenities, amenities, room_type_images,
                      rooms, room_types, services, hotel_images, hotels, users;
 SET FOREIGN_KEY_CHECKS = 1;
@@ -21,7 +21,8 @@ SET FOREIGN_KEY_CHECKS = 1;
 CREATE TABLE users (
   user_id        INT UNSIGNED NOT NULL AUTO_INCREMENT,
   full_name      VARCHAR(100) NOT NULL,
-  email          VARCHAR(150) NOT NULL,
+  username       VARCHAR(40) NULL,
+  email          VARCHAR(150) NULL,
   phone          VARCHAR(20)  NULL,
   password_hash  VARCHAR(255) NOT NULL,
   role           ENUM('customer','staff','admin') NOT NULL DEFAULT 'customer',
@@ -35,8 +36,23 @@ CREATE TABLE users (
   updated_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (user_id),
   UNIQUE KEY uq_users_email (email),
+  UNIQUE KEY uq_users_username (username),
   UNIQUE KEY uq_users_provider_subject (auth_provider, provider_subject),
   KEY ix_users_verification (email_verification_token_hash, email_verification_expires)
+) ENGINE=InnoDB;
+
+-- Each verified external provider is linked to a user independently;
+-- so Gmail/password, Google and Apple can coexist on the same account.
+CREATE TABLE oauth_identities (
+  identity_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_id INT UNSIGNED NOT NULL,
+  provider ENUM('google','apple') NOT NULL,
+  provider_subject VARCHAR(255) NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (identity_id),
+  UNIQUE KEY uq_oauth_provider_subject (provider, provider_subject),
+  UNIQUE KEY uq_oauth_user_provider (user_id, provider),
+  CONSTRAINT fk_oauth_identities_user FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 CREATE TABLE oauth_login_challenges (
