@@ -1,0 +1,2 @@
+CREATE TABLE booking_changes(id int identity primary key,booking_id int references bookings(id),old_start date,old_end date,old_total decimal(19,0),old_rates nvarchar(max),actor int references users(id),reason nvarchar(300),created_at datetime2 default sysutcdatetime())
+CREATE TABLE command_receipts(actor int references users(id),token varchar(64),digest char(64),result nvarchar(max),primary key(actor,token))

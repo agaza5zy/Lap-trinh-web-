@@ -1,0 +1,8 @@
+ALTER TABLE bookings ADD payload_hash char(64),voucher varchar(30)
+CREATE UNIQUE INDEX one_item ON booking_items(booking_id)
+CREATE INDEX ix_room_blocks ON room_blocks(room_id,start_date,end_date)
+CREATE TABLE vouchers(code varchar(30) primary key,percent_off int check(percent_off between 1 and 90),max_discount bigint,min_total bigint,usage_limit int,starts date,ends date,type_id int references room_types(id),active bit default 1)
+INSERT vouchers VALUES('WELCOME10',10,200000,0,1000,'20260101','20991231',null,1)
+CREATE TABLE reviews(booking_id int primary key references bookings(id),rating int check(rating between 1 and 5),comment nvarchar(500),hidden bit default 0,reason nvarchar(300),reply nvarchar(500),created_at datetime2 default sysutcdatetime())
+INSERT hotel_settings(setting_key,value) VALUES('policy','{"checkIn":14,"checkOut":12,"noShow":6,"full":72,"half":24,"weekend":20,"holiday":30}')
+CREATE TABLE settings_history(version int primary key,policy nvarchar(max),actor int references users(id),created_at datetime2 default sysutcdatetime())

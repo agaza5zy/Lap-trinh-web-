@@ -1,0 +1,24 @@
+{
+  "name": "@vn/api",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "express": "latest",
+    "zod": "latest",
+    "mssql": "latest",
+    "argon2": "latest",
+    "helmet": "latest",
+    "express-rate-limit": "latest",
+    "pino": "latest",
+    "nodemailer": "latest",
+    "node-cron": "latest",
+    "cookie-parser": "latest",
+    "cors": "latest",
+    "jose": "latest",
+    "qrcode": "latest",
+    "dotenv": "latest",
+    "write-excel-file": "latest",
+    "sharp": "latest",
+    "@azure/storage-blob": "latest"
+  }
+}

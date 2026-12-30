@@ -1,0 +1,23 @@
+{
+  "name": "@vn/web",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "react": "latest",
+    "react-dom": "latest",
+    "react-router-dom": "latest",
+    "vite": "latest",
+    "@vitejs/plugin-react": "latest",
+    "tailwindcss": "latest",
+    "@tailwindcss/vite": "latest",
+    "@tanstack/react-query": "latest",
+    "react-hook-form": "latest",
+    "zod": "latest",
+    "react-day-picker": "latest",
+    "recharts": "latest",
+    "lucide-react": "latest"
+  },
+  "scripts": {
+    "build": "vite build"
+  }
+}

@@ -1,0 +1,7 @@
+CREATE TABLE resets(digest char(64) primary key,user_id int references users(id),expires datetime2 not null)
+CREATE TABLE oauth_states(state_hash char(64) primary key,browser_hash char(64),nonce varchar(100),verifier varchar(100),expires datetime2,link_id int references users(id))
+CREATE TABLE privacy_requests(id int identity primary key,user_id int references users(id),kind varchar(20),created_at datetime2 default sysutcdatetime(),processed_at datetime2)
+ALTER TABLE auth_challenges ADD destination nvarchar(254)
+CREATE INDEX ix_challenges ON auth_challenges(user_id,created_at)
+CREATE INDEX ix_audit ON audit_logs(created_at,actor_id)
+CREATE UNIQUE INDEX one_role ON user_roles(user_id)
