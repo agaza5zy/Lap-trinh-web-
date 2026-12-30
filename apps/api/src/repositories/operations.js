@@ -14,7 +14,9 @@ export const personalQueries = {
   consents:
     'select consent_type,policy_version,accepted_at,withdrawn_at from consents where user_id=@uid',
   bookings:
-    'select code,guest_name,guest_phone,guest_email,note,check_in,check_out,status,total from bookings where user_id=@uid',
+    'select code,guest_name,guest_phone,guest_email,note,check_in,check_out,status,total,qr_checkout from bookings where user_id=@uid',
+  qrPayments:
+    'select b.code,t.code transfer_code,t.method,t.amount,t.status,t.created_at,t.received_at,t.refunded_at from experience_transfers t join bookings b on b.id=t.booking_id where b.user_id=@uid and t.is_booking_payment=1',
   payments:
     'select b.code,p.method,p.amount,p.status,p.paid_at from payments p join bookings b on b.id=p.booking_id where b.user_id=@uid',
   refunds:

@@ -49,15 +49,10 @@ it('voucher, rollback and reschedule', async () => {
       .expect(201)
   ).body
   const u = '/bookings/' + b.id
-  const p = (await a.post(u + '/payments', { method: 'MOMO', provider: 'mock' }).expect(201)).body
-  await a.post('/demo/payments/' + p.id + '/action', { scenario: 'SUCCESS' }).expect(200)
+  await a.post(u + '/payments', { method: 'MOMO', provider: 'mock' }).expect(410)
   const dates = { checkIn: d.checkIn, checkOut: day(68) }
-  const preview = (await a.post(u + '/change-preview', dates).expect(200)).body
-  await a.post(u + '/change', { ...dates, reason: 'Thêm ngày', expectedTotal: 1 }).expect(409)
+  await a.post(u + '/change-preview', dates).expect(410)
   expect((await a.get(u)).body.checkOut).toBe(d.checkOut)
-  await a
-    .post(u + '/change', { ...dates, reason: 'Thêm ngày', expectedTotal: preview.total, method: 'MOMO' })
-    .expect(200)
   await a.post(u + '/reviews', { rating: 5, comment: 'Sớm' }).expect(409)
   await a.post(u + '/cancel', { reason: 'Thử nghiệm' }).expect(200)
 })

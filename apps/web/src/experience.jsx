@@ -1,182 +1,174 @@
 import { useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
-import { Action, Load, call, useData, client, time } from './lib'
+import { Link } from 'react-router-dom'
+import { Action, Load, call, useData, client, time, Timer } from './lib'
 
 const path = '/experience'
-const labels = {
+export const qrLabels = {
   CREATED: 'Chờ chuyển khoản',
-  REPORTED: 'Đã báo chuyển khoản – chờ Admin',
-  RECEIVED: 'Admin đã xác nhận nhận tiền',
-  REFUNDED: 'Admin đã ghi nhận hoàn tiền',
+  REPORTED: 'Chờ Admin đối soát',
+  RECEIVED: 'Đã xác nhận nhận tiền',
+  REFUNDED: 'Đã ghi nhận hoàn tiền',
   REJECTED: 'Không xác nhận được giao dịch',
 }
+const labels = qrLabels
 const channel = { BIDV: 'BIDV – VietQR', MOMO: 'Ví MoMo' }
-const newToken = () =>
-  Array.from(crypto.getRandomValues(new Uint8Array(32)), (x) => x.toString(16).padStart(2, '0')).join('')
-const localKey = 'vnhotel-experience-token'
 export function Experience() {
-  const [params] = useSearchParams()
-  const booking = Number(params.get('booking')) || undefined
+  const [token] = useState(() => localStorage.getItem('vnhotel-experience-token') || '')
+  const [row, setRow] = useState(null)
   return (
     <div className="wrap section checkout">
-      <h1>Trải nghiệm chuyển khoản QR</h1>
-      <ExperiencePanel key={booking || 'standalone'} booking={booking} />
+      <h1>Lịch sử chuyển khoản cũ</h1>
+      <p>Không tạo giao dịch tại đây. Thanh toán mới được thực hiện theo từng đơn.</p>
+      <Link to="/my-bookings">Đơn của tôi</Link>
+      {token && (
+        <Action go={async () => setRow(await call(path + '/status', { token }))}>
+          Kiểm tra giao dịch cũ
+        </Action>
+      )}
+      {row && (
+        <div className="panel stack">
+          <b>
+            {row.code} · {labels[row.status]}
+          </b>
+          {row.status === 'CREATED' && (
+            <Action
+              confirm="Bạn đã chuyển tiền trước đây?"
+              go={async () => setRow(await call(path + '/report', { token }))}
+            >
+              Báo đã chuyển trước đây
+            </Action>
+          )}
+        </div>
+      )}
     </div>
   )
 }
-export function ExperiencePanel({ booking, initialMethod = 'BIDV', embedded = false }) {
-  const config = useData(path + '/config')
-  const [token, setToken] = useState(() => localStorage.getItem(localKey) || '')
-  const [row, setRow] = useState(null)
-  const [choice, setChoice] = useState(initialMethod)
+export function BookingQRPanel({ booking }) {
+  const url = '/bookings/' + booking
+  const data = useData(url + '/qr-payment', 10000)
+  const [choice, setChoice] = useState('BIDV')
   const [consent, setConsent] = useState(false)
-  async function refresh() {
-    setRow(await call(path + '/status', { token }))
-  }
   return (
-    <div className="panel stack">
-      {embedded && <h2>Chuyển khoản trải nghiệm thật · 5.000 ₫</h2>}
+    <div className="stack">
+      <h2>Thanh toán đơn · 5.000 ₫</h2>
       <p className="demo-warning">
-        <strong>Đồ án sinh viên — không phải dịch vụ lưu trú thật.</strong> Khoản 5.000 ₫ là tiền chuyển
-        khoản trải nghiệm tự nguyện, không phải giá phòng. Chủ tài khoản sẽ đối soát và hoàn lại thủ
-        công. Không có dịch vụ tự động hoàn tiền.
+        <strong>Khoản kiểm thử đồ án, không phải dịch vụ lưu trú.</strong> Chuyển tiền thật vào tài khoản
+        cá nhân; chủ tài khoản đối soát và hoàn lại thủ công. Không chuyển giá phòng.
       </p>
-      {!embedded && (
-        <p>Bạn có thể bỏ qua khoản chuyển này; không cần chuyển tiền để trải nghiệm website.</p>
-      )}
-      {booking && !embedded && <Link to={'/my-bookings/' + booking}>Quay lại thông tin đơn</Link>}
-      <Load data={config}>
-        {(c) => (
-          <>
-            {!c.enabled && <p>Chức năng chuyển khoản hiện đang tắt. Không chuyển tiền.</p>}
-            {!row && token && <Action go={refresh}>Kiểm tra lượt trải nghiệm đã tạo</Action>}
-            {!row && !token && c.enabled && (
-              <>
-                <label>
-                  Phương thức chuyển khoản
-                  <select
-                    value={choice}
-                    onChange={(e) => setChoice(e.target.value)}
-                    disabled={Boolean(token)}
-                  >
-                    {Object.entries(channel).map(([k, v]) => (
-                      <option key={k} value={k}>
-                        {v}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="line">
-                  <input
-                    type="checkbox"
-                    checked={consent}
-                    onChange={(e) => setConsent(e.target.checked)}
-                  />{' '}
-                  Tôi hiểu đây là chuyển tiền thật 5.000 ₫ vào tài khoản cá nhân, được đối soát và hoàn
-                  thủ công; không đặt phòng thật.
-                </label>
-                {!token && (
+      <Load data={data}>
+        {(c) => {
+          const row = c.transfer
+          return (
+            <>
+              {!c.enabled && <p>Đang tạm dừng nhận chuyển khoản mới. Không chuyển tiền.</p>}
+              {c.canStart && (
+                <>
+                  <Timer until={c.expiresAt} />
+                  <label>
+                    Phương thức
+                    <select value={choice} onChange={(e) => setChoice(e.target.value)}>
+                      {Object.entries(channel).map(([k, v]) => (
+                        <option key={k} value={k}>
+                          {v}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="line">
+                    <input
+                      type="checkbox"
+                      checked={consent}
+                      onChange={(e) => setConsent(e.target.checked)}
+                    />{' '}
+                    Tôi đồng ý chuyển đúng 5.000 ₫ để kiểm thử đồ án, được đối soát và hoàn thủ công,
+                    không đặt phòng thật.
+                  </label>
                   <Action
                     disabled={!consent}
                     go={async () => {
-                      const t = newToken()
-                      const result = await call(path + '/create', {
-                        method: choice,
-                        token: t,
-                        consent: true,
-                        ...(booking ? { bookingId: booking } : {}),
-                      })
-                      localStorage.setItem(localKey, t)
-                      setToken(t)
-                      setRow(result)
+                      await call(url + '/qr-payment', { method: choice, consent: true })
+                      await data.refetch()
                     }}
                   >
-                    Hiển thị QR nhận tiền thật · 5.000 ₫
+                    Hiển thị QR thanh toán
                   </Action>
-                )}
-              </>
-            )}
-            {row && booking && Number(row.booking_id) !== booking ? (
-              <>
+                </>
+              )}
+              {!row && !c.canStart && (
                 <p>
-                  Bạn đã có lượt trải nghiệm khác trên trình duyệt này. QR của lượt đó không được hiển
-                  thị cho đơn hiện tại.
+                  Đơn không thể bắt đầu thanh toán. Kiểm tra trạng thái hoặc tạo đơn mới khi chức năng
+                  được bật.
                 </p>
-                <Link to="/experience">Xem và xử lý lượt trải nghiệm trước</Link>
-              </>
-            ) : (
-              row && (
+              )}
+              {row && (
                 <>
-                  <h2>{row.code}</h2>
                   <p className="pill">{labels[row.status]}</p>
                   <div className="line">
                     Phương thức <b>{channel[row.method]}</b>
                   </div>
                   <div className="line">
-                    Người nhận <b>THÂN NGỌC HẢI</b>
+                    Mã chuyển khoản <b>{row.code}</b>
                   </div>
-                  <div className="line">
-                    Số tiền chuyển thật <b>5.000 ₫</b>
-                  </div>
-                  {row.status === 'CREATED' && c.enabled && (
+                  {c.canShowQR && (
                     <>
+                      <Timer until={c.expiresAt} />
                       <img
                         className="qr"
                         style={{ width: 'min(100%,360px)', height: 'auto', objectFit: 'contain' }}
-                        src={'/api/v1/experience/qr/' + row.method}
+                        src={'/api/v1' + url + '/qr-image'}
                         alt={'QR nhận tiền thật ' + channel[row.method]}
                       />
                       <p>
-                        Quét QR, kiểm tra người nhận <strong>THÂN NGỌC HẢI</strong>, nhập đúng 5.000 ₫ và
-                        nội dung <strong>{row.code}</strong>. Không chuyển nếu ứng dụng báo người nhận
-                        khác hoặc số tiền khác. Chỉ chuyển một lần.
+                        Kiểm tra người nhận THÂN NGỌC HẢI, nhập đúng 5.000 ₫ và nội dung{' '}
+                        <b>{row.code}</b>. Chỉ chuyển một lần; không chuyển nếu người nhận hoặc số tiền
+                        khác.
                       </p>
                       <Action go={async () => navigator.clipboard.writeText(row.code)}>
                         Sao chép nội dung chuyển khoản
                       </Action>
+                    </>
+                  )}
+                  {row.status === 'CREATED' && (
+                    <>
+                      {!c.canShowQR && (
+                        <p>Không chuyển thêm tiền. Chỉ báo nếu đã thực sự chuyển trước đó.</p>
+                      )}
                       <Action
-                        confirm="Bạn đã thực sự chuyển khoản? Nút này chỉ báo Admin, không chứng minh đã nhận tiền."
-                        go={async () => setRow(await call(path + '/report', { token }))}
+                        confirm="Bạn đã chuyển khoản thật? Nút này không xác nhận tiền đã nhận."
+                        go={async () => {
+                          await call(url + '/qr-report', { confirm: true })
+                          await data.refetch()
+                        }}
                       >
                         Tôi đã chuyển khoản
                       </Action>
                     </>
                   )}
-                  {row.status === 'CREATED' && !c.enabled && (
-                    <>
-                      <p>Đã tắt nhận chuyển khoản mới. Nếu đã chuyển trước khi tắt, báo Admin.</p>
-                      <Action
-                        confirm="Bạn đã chuyển trước khi tắt?"
-                        go={async () => setRow(await call(path + '/report', { token }))}
-                      >
-                        Tôi đã chuyển khoản trước đó
-                      </Action>
-                    </>
+                  {row.status === 'REPORTED' && (
+                    <p>Admin sẽ kiểm tra tiền thực nhận. Không chuyển lại.</p>
                   )}
-                  <Action go={refresh}>Cập nhật trạng thái</Action>
-                  {['REFUNDED', 'REJECTED'].includes(row.status) && (
-                    <Action
-                      go={async () => {
-                        localStorage.removeItem(localKey)
-                        setToken('')
-                        setRow(null)
-                        setConsent(false)
-                      }}
-                    >
-                      Tạo lượt mới
-                    </Action>
+                  {row.status === 'RECEIVED' && (
+                    <p>
+                      {c.bookingStatus === 'CONFIRMED'
+                        ? 'Admin đã nhận 5.000 ₫ và xác nhận đơn đồ án.'
+                        : 'Admin đã nhận 5.000 ₫ nhưng đơn không còn hiệu lực; liên hệ để hoàn thủ công.'}
+                    </p>
                   )}
-                  <p>
-                    <small>
-                      Giữ mã lượt trải nghiệm để liên hệ người tổ chức. Không nhập thông tin đăng nhập
-                      ngân hàng, OTP hoặc số thẻ tại đây.
-                    </small>
-                  </p>
+                  {row.status === 'REFUNDED' && <p>Admin đã ghi nhận hoàn tiền thủ công.</p>}
                 </>
-              )
-            )}
-          </>
-        )}
+              )}
+              <Action
+                kind="light"
+                go={async () => {
+                  await data.refetch()
+                }}
+              >
+                Cập nhật trạng thái
+              </Action>
+              <small>Không nhập mật khẩu ngân hàng, OTP hoặc số thẻ tại website.</small>
+            </>
+          )
+        }}
       </Load>
     </div>
   )
@@ -187,6 +179,7 @@ export function ExperienceAdmin() {
   const data = useData('/admin/experience/transfers?page=' + page)
   const [images, setImages] = useState({})
   const [refs, setRefs] = useState({})
+  const [amounts, setAmounts] = useState({})
   const [reasons, setReasons] = useState({})
   async function upload(m) {
     const file = images[m]
@@ -203,7 +196,7 @@ export function ExperienceAdmin() {
   return (
     <div className="wrap section">
       <Link to="/admin">← Quản trị</Link>
-      <h1>Đối soát chuyển khoản trải nghiệm</h1>
+      <h1>Đối soát thanh toán QR</h1>
       <p>
         Khoản 5.000 ₫ thực tế, hoàn toàn tách biệt doanh thu khách sạn mô phỏng. Website không kết nối
         ngân hàng và không tự chuyển hoặc hoàn tiền.
@@ -270,8 +263,13 @@ export function ExperienceAdmin() {
                   <span className="pill">{labels[r.status]}</span>
                 </div>
                 <small>
-                  {time(r.created_at)} · 5.000 ₫ {r.booking_id ? ' · Đơn mô phỏng #' + r.booking_id : ''}
+                  {time(r.created_at)} · 5.000 ₫ ·{' '}
+                  {r.is_booking_payment ? 'Thanh toán đơn mới' : 'Lượt trải nghiệm cũ'}{' '}
+                  {r.booking_id ? ' · Đơn ' + (r.booking_code || '#' + r.booking_id) : ''}
                 </small>
+                {r.booking_id && (
+                  <Link to={'/my-bookings/' + r.booking_id}>Xem đơn · {r.booking_status}</Link>
+                )}
                 {r.receipt_ref && (
                   <p>
                     Tham chiếu nhận: {r.receipt_ref} · {time(r.received_at)}
@@ -293,21 +291,32 @@ export function ExperienceAdmin() {
                         onChange={(e) => setRefs((x) => ({ ...x, [r.id]: e.target.value }))}
                       />
                     </label>
+                    <label>
+                      Số tiền thực tế đối chiếu (VND)
+                      <input
+                        type="number"
+                        min="0"
+                        step="1"
+                        value={amounts[r.id] || ''}
+                        onChange={(e) => setAmounts((x) => ({ ...x, [r.id]: e.target.value }))}
+                      />
+                    </label>
                     <Action
-                      disabled={(refs[r.id] || '').trim().length < 3}
+                      disabled={(refs[r.id] || '').trim().length < 3 || Number(amounts[r.id]) !== 5000}
                       confirm={
                         r.status === 'RECEIVED'
                           ? 'Bạn đã thực sự hoàn đúng 5.000 ₫ cho người đã chuyển?'
-                          : 'Bạn đã kiểm tra tiền thực vào tài khoản, đúng 5.000 ₫ và mã lượt trải nghiệm?'
+                          : 'Bạn đã kiểm tra tiền thực vào tài khoản, đúng 5.000 ₫ và mã chuyển khoản?'
                       }
                       go={async () => {
                         await call('/admin/experience/transfers/' + r.id, {
                           action: r.status === 'RECEIVED' ? 'refund' : 'receive',
                           reference: refs[r.id],
-                          amount: 5000,
+                          amount: Number(amounts[r.id]),
                           confirm: true,
                         })
                         setRefs((x) => ({ ...x, [r.id]: '' }))
+                        setAmounts((x) => ({ ...x, [r.id]: '' }))
                         await data.refetch()
                       }}
                     >

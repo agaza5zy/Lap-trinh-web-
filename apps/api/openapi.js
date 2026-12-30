@@ -6,8 +6,8 @@ import fs from 'node:fs'
 const doc = {
   openapi: '3.1.0',
   info: {
-    title: 'VNHotel · API mô phỏng',
-    version: '3.2.0',
+    title: 'VNHotel · API đặt phòng và đối soát QR',
+    version: '3.5.0',
     description:
       'Dữ liệu học tập, VNĐ. Phiên cookie HttpOnly. Lấy token tại GET /auth/csrf trước khi ghi. Thời gian UTC, ngày ở theo giờ Việt Nam.',
   },

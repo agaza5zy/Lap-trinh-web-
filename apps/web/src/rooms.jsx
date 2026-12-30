@@ -159,7 +159,8 @@ export function Home({ compact }) {
         {compact && <h1>Tìm phòng</h1>}
         <SearchBar key={qs} />
         <p className="experience-note">
-          Website đồ án, không nhận đặt phòng thật. Chuyển khoản trải nghiệm là tùy chọn riêng.
+          Website đồ án, không nhận đặt phòng thật. Khoản kiểm thử 5.000 ₫ cho mỗi đơn mới, hoàn thủ
+          công.
         </p>
         <section className="section">
           <div className="heading">
@@ -446,7 +447,7 @@ export function Booking() {
                       'POST',
                       token.current,
                     )
-                    nav('/my-bookings/' + b.id)
+                    nav(web ? '/payment/result?booking=' + b.id : '/my-bookings/' + b.id)
                   } catch (error) {
                     fail(error.message)
                   } finally {
@@ -516,7 +517,7 @@ export function Booking() {
                   </p>
                 )}
                 <button disabled={busy || (!!voucher && !price)}>
-                  {web ? 'Giữ phòng 15 phút' : 'Xác nhận đơn tại quầy'}
+                  {web ? 'Tiếp tục thanh toán 5.000 ₫' : 'Xác nhận đơn tại quầy'}
                 </button>
               </form>
               <div className="panel">
@@ -524,7 +525,7 @@ export function Booking() {
                 <Bill v={v} />
                 <strong>
                   {web
-                    ? 'Chỉ chuyển 5.000 ₫ nếu tự nguyện trải nghiệm QR; giá phòng chỉ để tham khảo'
+                    ? 'Chỉ chuyển 5.000 ₫ cho đơn kiểm thử; giá phòng chỉ để tham khảo'
                     : 'Thu đủ tại quầy trước khi trả phòng'}
                 </strong>
               </div>
@@ -542,14 +543,14 @@ export function Policy({ page }) {
       <h1>{{ terms: 'Điều khoản', privacy: 'Quyền riêng tư', policy: 'Chính sách lưu trú' }[page]}</h1>
       <p>
         VNHotel là đồ án học tập tại Đà Lạt, không cung cấp lưu trú thật. Chỉ dùng dữ liệu thử nghiệm,
-        không nhập giấy tờ thật. Khoản chuyển QR tự nguyện 5.000 ₫ được đối soát và hoàn thủ công, không
-        phải tiền phòng. Người tham gia phải đủ 18 tuổi.
+        không nhập giấy tờ thật. Khoản kiểm thử QR 5.000 ₫ cho mỗi đơn mới được đối soát và hoàn thủ
+        công, không phải tiền phòng. Người tham gia phải đủ 18 tuổi.
       </p>
       {page === 'privacy' ? (
         <p>
           Hệ thống lưu thông tin liên hệ, phiên, lịch sử đơn, giao dịch minh họa và mã/trạng thái chuyển
-          khoản QR tự nguyện để đối soát. Bạn có thể sửa hồ sơ hoặc yêu cầu xuất, ẩn danh qua trang cá
-          nhân. Lịch sử tài chính được giữ để đối soát.
+          khoản QR theo từng đơn để đối soát. Bạn có thể sửa hồ sơ hoặc yêu cầu xuất, ẩn danh qua trang
+          cá nhân. Lịch sử tài chính được giữ để đối soát.
         </p>
       ) : (
         <Load data={data}>
@@ -559,7 +560,8 @@ export function Policy({ page }) {
                 <p>
                   Mỗi đơn một phòng từ 1 đến 30 đêm. Nhận từ {v.policy.checkIn}h, trả trước{' '}
                   {v.policy.checkOut}h, theo giờ Việt Nam. Đơn trực tuyến giữ phòng tạm thời trong 15
-                  phút; khoản chuyển QR tự nguyện không xác nhận lưu trú.
+                  phút; báo đã chuyển đúng hạn gia hạn chờ đối soát 24 giờ. Xác nhận đơn đồ án không xác
+                  nhận lưu trú.
                 </p>
                 <p>
                   Chính sách minh họa giá phòng (không áp dụng cho khoản QR 5.000 ₫): hủy trước giờ nhận

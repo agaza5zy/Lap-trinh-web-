@@ -4,7 +4,8 @@ import { rateLimit } from 'express-rate-limit'
 import { z } from 'zod'
 import { q, transaction } from '../repositories/sql.js'
 import * as sql from '../repositories/experience.js'
-import { audit, check, endpoint, hash, id, random } from './core.js'
+import { audit, check, endpoint, hash, random, sales } from './core.js'
+import { eligible, expire, own, transition } from './inventory.js'
 
 const method = z.enum(['BIDV', 'MOMO'])
 const token = z.string().regex(/^[a-f0-9]{64}$/)
@@ -17,7 +18,7 @@ const admin = ['ADMIN']
 const state = async (run = q) => (await run(sql.settings))[0]
 const getRecord = async (run, key) => {
   const [row] = await run(sql.byToken, { hash: hash(key) })
-  check(row, 404, 'NOT_FOUND', 'Không tìm thấy lượt trải nghiệm')
+  check(row && !row.is_booking_payment, 404, 'NOT_FOUND', 'Không tìm thấy lượt trải nghiệm')
   return row
 }
 export function experience(api) {
@@ -26,54 +27,9 @@ export function experience(api) {
     const s = await state().catch(() => null)
     return { enabled: Boolean(s?.enabled), amount: 5000 }
   })
-  api.use(
-    '/experience/create',
-    rateLimit({
-      limit: 10,
-      windowMs: 600000,
-      handler: () => check(false, 429, 'RATE_LIMITED', 'Vui lòng thử lại sau'),
-    }),
-  )
-  endpoint(
-    api,
-    'post',
-    '/experience/create',
-    null,
-    z.strictObject({
-      method,
-      token,
-      consent: z.literal(true),
-      bookingId: id.optional(),
-    }),
-    async (r, d) =>
-      transaction(async (run) => {
-        const s = await state(run)
-        check(s?.enabled && s.bidv && s.momo, 409, 'DISABLED', 'Trải nghiệm chuyển khoản chưa được bật')
-        const [old] = await run(sql.byToken, { hash: hash(d.token) })
-        if (old) {
-          check(old.method === d.method && (old.booking_id ?? null) === (d.bookingId ?? null))
-          return old
-        }
-        if (d.bookingId) {
-          check(r.user, 401, 'UNAUTHENTICATED', 'Vui lòng đăng nhập')
-          const [b] = await run(sql.booking, { id: d.bookingId })
-          check(
-            b && (r.user.role === 'ADMIN' || b.user_id === r.user.id),
-            403,
-            'FORBIDDEN',
-            'Không có quyền truy cập đơn',
-          )
-        }
-        await run(sql.insert, {
-          code: 'VNH' + random().slice(0, 14).toUpperCase(),
-          hash: hash(d.token),
-          method: d.method,
-          booking: d.bookingId ?? null,
-        })
-        return getRecord(run, d.token)
-      }),
-    201,
-  )
+  endpoint(api, 'post', '/experience/create', null, null, () => {
+    check(false, 410, 'QR_ONLY', 'Hãy mở đơn đặt phòng để thanh toán QR')
+  })
   endpoint(api, 'post', '/experience/status', null, z.strictObject({ token }), async (_r, d) =>
     getRecord(q, d.token),
   )
@@ -84,10 +40,103 @@ export function experience(api) {
       return getRecord(run, d.token)
     }),
   )
-  api.get('/experience/qr/:method', async (r, res) => {
-    const m = method.parse(r.params.method)
-    check((await state())?.enabled, 404, 'NOT_FOUND', 'Trải nghiệm chưa được bật')
-    const [image] = await q(sql.image[m])
+  api.get('/experience/qr/:method', () => {
+    check(false, 410, 'QR_ONLY', 'Hãy mở đơn đặt phòng để thanh toán QR')
+  })
+  // Only authenticated owners can start/report a new booking transfer.
+  const activeHold = (b) =>
+    b.status === 'PENDING_PAYMENT' && new Date(b.expiresAt).getTime() > Date.now()
+  const readCheckout = async (run, r) => {
+    const b = await own(run, r)
+    check(b.qr_checkout, 409, 'LEGACY_ORDER', 'Đơn cũ không thể chuyển thành đơn thanh toán thật')
+    const [row] = await run(sql.byBooking, { booking: b.id })
+    const s = await state(run)
+    const enabled = Boolean(s?.enabled && s.bidv && s.momo)
+    return {
+      b,
+      row,
+      view: {
+        bookingId: b.id,
+        bookingStatus: b.status,
+        code: b.code,
+        amount: 5000,
+        enabled,
+        expiresAt: b.expiresAt,
+        transfer: row || null,
+        canStart: enabled && activeHold(b) && !row,
+        canShowQR: enabled && activeHold(b) && row?.status === 'CREATED',
+      },
+    }
+  }
+  endpoint(api, 'get', '/bookings/:id/qr-payment', sales, null, (r) =>
+    transaction(async (run) => {
+      await expire(run)
+      return (await readCheckout(run, r)).view
+    }),
+  )
+  api.use(
+    '/bookings/:id/qr-payment',
+    rateLimit({
+      limit: 60,
+      windowMs: 60000,
+      handler: () => check(false, 429, 'RATE_LIMITED', 'Vui lòng thử lại sau'),
+    }),
+  )
+  endpoint(
+    api,
+    'post',
+    '/bookings/:id/qr-payment',
+    ['CUSTOMER'],
+    z.strictObject({
+      method,
+      consent: z.literal(true),
+    }),
+    (r, d) =>
+      transaction(async (run) => {
+        eligible(r)
+        await expire(run)
+        const { b, row, view } = await readCheckout(run, r)
+        // A booking may have only one genuine 5,000 VND payment, even across devices.
+        if (row) {
+          check(row.method === d.method, 409, 'METHOD_LOCKED', 'Đơn đã có mã thanh toán')
+          return view
+        }
+        check(view.canStart, 409, 'QR_UNAVAILABLE', 'QR đang tắt hoặc đơn hết hạn')
+        await run(sql.insertBooking, {
+          code: 'VNH' + random().slice(0, 14).toUpperCase(),
+          hash: hash(random()),
+          booking: b.id,
+          method: d.method,
+        })
+        await audit(run, r, 'QR_PAYMENT_CREATE', b.id)
+        return (await readCheckout(run, r)).view
+      }),
+    201,
+  )
+  endpoint(
+    api,
+    'post',
+    '/bookings/:id/qr-report',
+    ['CUSTOMER'],
+    z.strictObject({ confirm: z.literal(true) }),
+    (r) =>
+      transaction(async (run) => {
+        await expire(run)
+        const { b, row } = await readCheckout(run, r)
+        check(row, 404, 'NOT_FOUND', 'Chưa tạo mã thanh toán')
+        if (row.status === 'CREATED') {
+          await run(sql.report, { id: row.id })
+          if (activeHold(b)) await run(sql.extendHold, { id: b.id })
+          await audit(run, r, 'QR_PAYMENT_REPORTED', b.id)
+        }
+        // Late payment reports are accepted for reconciliation, but never reinstate expired bookings.
+        return (await readCheckout(run, r)).view
+      }),
+  )
+  endpoint(api, 'get', '/bookings/:id/qr-image', ['CUSTOMER'], null, async (r, _d, res) => {
+    const { row, view } = await readCheckout(q, r)
+    check(view.canShowQR, 404, 'QR_UNAVAILABLE', 'QR không còn khả dụng')
+    const [image] = await q(sql.image[row.method])
     check(image?.image, 404, 'NOT_FOUND', 'Chưa có QR')
     res.type(image.mime).send(Buffer.from(image.image, 'base64'))
   })
@@ -181,13 +230,39 @@ export function experience(api) {
               ? ['RECEIVED']
               : ['CREATED', 'REPORTED']
         check(allowed.includes(row.status), 409, 'INVALID_STATE', 'Giao dịch đã xử lý hoặc không hợp lệ')
+        let b
+        if (row.is_booking_payment) {
+          await expire(run)
+          b = await own(run, r, row.booking_id)
+          check(b.qr_checkout, 409, 'INVALID_STATE', 'Đơn và giao dịch không khớp')
+          if (d.action === 'refund') {
+            // Same reference cannot serve as both receipt and refund.
+            const [details] = await run(sql.receiptById, { id: row.id })
+            check(details?.receipt_ref !== d.reference, 409, 'DUPLICATE', 'Mã hoàn phải khác mã nhận')
+          }
+        }
         await run(sql.transitions[d.action], {
           id: r.item,
           actor: r.user.id,
           ref: d.reference ?? null,
           reason: d.reason ?? null,
         })
-        await audit(run, r, 'EXPERIENCE_' + d.action.toUpperCase(), r.item)
+        if (b) {
+          if (d.action === 'receive' && activeHold(b))
+            await transition(
+              run,
+              b,
+              'CONFIRMED',
+              r,
+              'Admin đối soát đủ 5.000 VND; không cung cấp lưu trú',
+            )
+          if (
+            ['refund', 'reject'].includes(d.action) &&
+            ['PENDING_PAYMENT', 'CONFIRMED'].includes(b.status)
+          )
+            await transition(run, b, 'CANCELLED', r, 'Admin xử lý giao dịch QR')
+        }
+        await audit(run, r, (b ? 'BOOKING_QR_' : 'EXPERIENCE_') + d.action.toUpperCase(), r.item)
         return (await run(sql.byId, { id: r.item }))[0]
       }),
   )

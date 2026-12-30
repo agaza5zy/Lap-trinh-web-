@@ -1,6 +1,6 @@
 import * as queriesSQL from '../repositories/auth.js'
 import { attempt, fresh } from './security.js'
-import { policy, optionsFor } from './inventory.js'
+import { policy } from './inventory.js'
 import { z } from 'zod'
 import argon2 from 'argon2'
 import { randomInt } from 'node:crypto'
@@ -91,12 +91,16 @@ export function auth(api) {
     res.json({
       hotelName: settings.hotelName,
       appMode: e.APP_MODE,
-      demoPaymentsEnabled: true,
+      demoPaymentsEnabled: false,
+      bookingPaymentAmount: 5000,
       authProviders: { google: e.GOOGLE_ENABLED === 'true', apple: false },
       emailRegistrationAvailable: e.EMAIL_PROVIDER !== 'disabled',
       emailDelivery:
         e.EMAIL_PROVIDER === 'console' ? 'console' : e.EMAIL_PROVIDER === 'smtp' ? 'email' : 'disabled',
-      paymentOptions: optionsFor(settings),
+      paymentOptions: [
+        { method: 'BIDV', label: 'BIDV – VietQR', provider: 'manual-qr' },
+        { method: 'MOMO', label: 'MoMo', provider: 'manual-qr' },
+      ],
     })
   })
   post(

@@ -2,7 +2,7 @@ export const remind = `declare @tomorrow date=dateadd(day,1,cast(dateadd(hour,7,
   insert notifications_outbox(template,recipient,payload,dedup_key)
   select m.kind,b.guest_email,(select b.code code,b.total total for json path,without_array_wrapper),concat(m.kind,'-',b.id,'-',convert(char(10),@tomorrow,23))
   from bookings b cross apply(values(case when b.status='CONFIRMED' then 'ARRIVAL' else 'DEPARTURE' end)) m(kind)
-  where b.guest_email is not null and ((b.status='CONFIRMED' and b.check_in=@tomorrow) or (b.status='CHECKED_IN' and b.check_out=@tomorrow))
+  where b.qr_checkout=0 and b.guest_email is not null and ((b.status='CONFIRMED' and b.check_in=@tomorrow) or (b.status='CHECKED_IN' and b.check_out=@tomorrow))
   and not exists(select 1 from notifications_outbox o where o.dedup_key=concat(m.kind,'-',b.id,'-',convert(char(10),@tomorrow,23)))`
 
 export const leaseMail = `update top(20) notifications_outbox set lease_until=dateadd(minute,5,sysutcdatetime()),attempts=attempts+1 output inserted.*

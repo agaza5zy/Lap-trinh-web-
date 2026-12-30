@@ -23,6 +23,7 @@ export async function dirty(run, room) {
   await run(queriesSQL.markDirty, { room })
 }
 export async function cash(run, r, b, d) {
+  check(false, 410, 'QR_ONLY', 'Thu tiền mô phỏng đã ngừng')
   const token = key(r)
   const [old] = await run(queriesSQL.paymentByToken, {
     bid: b.id,
@@ -67,6 +68,7 @@ export function staff(api) {
       transaction(async (run) => {
         await expire(run)
         const b = await own(run, r)
+        check(!b.qr_checkout, 409, 'QR_ONLY', 'Đơn kiểm thử QR không có nghiệp vụ lưu trú thật')
         await lock(run, b.roomTypeId)
         if (path === 'services') {
           const actor = r.user.id,

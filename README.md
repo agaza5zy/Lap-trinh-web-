@@ -1,6 +1,8 @@
-# VNHotel 3.4 · Đồ án Lập trình Web
+# VNHotel 3.5 · Đồ án Lập trình Web
 
-**ĐỒ ÁN MÔ PHỎNG – KHÔNG PHẢI DỊCH VỤ KHÁCH SẠN THẬT – KHÔNG THU TIỀN THẬT**
+**ĐỒ ÁN – KHÔNG CUNG CẤP LƯU TRÚ. Mỗi đơn mới có khoản kiểm thử 5.000 ₫ chuyển khoản thật, đối soát và hoàn thủ công.**
+
+Cập nhật hiện hành: [hướng dẫn triển khai thanh toán QR theo đơn](docs/QR_BOOKING_DEPLOY.md). Những mục phiên bản cũ bên dưới là lịch sử, không còn áp dụng cho đơn mới.
 
 Ứng dụng quản lý một khách sạn tại Đà Lạt. Dữ liệu đến từ SQL Server 2022. Một đơn cho một phòng, giữ 15 phút. Giờ Việt Nam, giá nguyên VNĐ. Chỉ nhập dữ liệu thử, không dùng giấy tờ tùy thân thật hoặc mã ngân hàng.
 
@@ -117,3 +119,8 @@ Phạm vi mới theo yêu cầu chủ đồ án: chuyển khoản tự nguyện 
 - Từ chi tiết đơn, khách mở `/payment/result?booking=ID` để chọn BIDV/MoMo. Không tạo bản ghi payment mô phỏng mới, không hiển thị giá phòng tại trang QR, QR giả, nút giả lập thành công/thất bại hoặc lựa chọn VNPAY. Các liên kết payment cũ của khách cũng chuyển sang luồng QR này.
 - Giá phòng ở các trang thông tin chỉ là giá tham khảo; khoản 5.000 ₫ tự nguyện được đối soát/hoàn thủ công. Đơn giữ phòng minh họa có thể hết hạn theo chính sách cũ; không ảnh hưởng trạng thái hoặc việc hoàn khoản trải nghiệm. Không xác nhận lưu trú.
 - Giữ nguyên API, SQL, ảnh QR, dữ liệu cũ và nghiệp vụ nội bộ nhân viên. Chỉ triển khai lại Vercel.
+
+## 3.5 – Thanh toán QR theo từng đơn
+- Đơn mới chỉ dùng QR BIDV/MoMo, 5.000 ₫ cố định; tạo một mã chuyển khoản theo đơn, không có QR giả/nút giả lập.
+- Admin xác nhận đúng giao dịch trên ứng dụng ngân hàng và ghi nhận hoàn thủ công. Không tự nhận tiền.
+- Migration 010 chỉ thêm cột và index, giữ nguyên dữ liệu 009, ảnh QR, Google OAuth và cấu hình deploy. Xem docs/QR_BOOKING_DEPLOY.md.

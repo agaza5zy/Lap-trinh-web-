@@ -88,12 +88,11 @@ test('register OTP login booking QR and cancel', async ({ page: p }) => {
   await p.locator('.room').first().click()
   await p.getByRole('link', { name: 'Đặt phòng', exact: true }).click()
   await p.locator('[type=checkbox]').check()
-  await btn(p, 'Giữ phòng 15 phút').click()
-  await p.getByRole('link', { name: 'Chuyển khoản / kiểm tra trạng thái' }).click()
+  await btn(p, 'Tiếp tục thanh toán 5.000 ₫').click()
   await expect(p.locator('.payment-amount')).toHaveText('5.000 ₫')
   await expect(btn(p, 'Mô phỏng thành công')).toHaveCount(0)
   await p.getByRole('link', { name: '← Quay lại chi tiết đơn' }).click()
-  await btn(p, 'Xem trước tiền hoàn').click()
+  await btn(p, 'Hủy đơn đồ án').click()
   await p.locator('[name=reason]').fill('Đổi kế hoạch')
   p.on('dialog', (d) => d.accept())
   await btn(p, 'Xác nhận hủy').click()
@@ -115,61 +114,8 @@ test('operations by role', async ({ page: p }) => {
   await login(p, 'clean')
   await expect(p.getByText('Phòng 101', { exact: true })).toBeVisible()
 })
-test('desk cash checkout and clean', async ({ page: p }) => {
-  test.setTimeout(125000)
-  // Respect the per-IP window shared by all browser contexts.
-  await new Promise((resolve) => setTimeout(resolve, 61000))
-  p.on('dialog', (d) => d.accept())
-  p.on('pageerror', (err) => console.log(err.message))
-  p.on('response', (r) => {
-    if (r.status() >= 400 || r.url().includes('checkin')) console.log(r.status(), r.url())
-  })
+test('staff cannot create a new simulated booking', async ({ page: p }) => {
   await login(p, 'desk')
-  await p.goto('/staff/shift')
-  const opening = p.locator('.panel').filter({ hasText: 'Mở ca ·' })
-  await opening.locator('[name=amount]').fill('0')
-  await opening.locator('[name=note]').fill('Kiểm thử tại quầy')
-  await opening.getByRole('button').click()
-  await expect(p.getByText('Đóng ca · Tiền kiểm đếm')).toBeVisible()
-  await p.goto(
-    '/rooms?checkIn=' +
-      new Date(Date.now() + 25200000).toISOString().slice(0, 10) +
-      '&checkOut=' +
-      new Date(Date.now() + 111600000).toISOString().slice(0, 10) +
-      '&guests=1',
-  )
-  await p.locator('.room').first().click()
-  await p.getByRole('link', { name: 'Đặt phòng', exact: true }).click()
-  for (const [k, v] of Object.entries({
-    guestName: 'An Lâm',
-    guestEmail: 'desk@example.test',
-    guestPhone: '0900000000',
-  }))
-    await p.locator('[name=' + k + ']').fill(v)
-  await p.locator('[type=checkbox]').check()
-  await btn(p, 'Xác nhận đơn tại quầy').click()
-  await p.getByRole('checkbox', { name: /Đã đối chiếu thông tin/ }).check()
-  await btn(p, 'Nhận phòng').click()
-  await expect(p.locator('.pill').first()).toHaveText('Đang ở')
-  await p.getByRole('combobox', { name: /Dịch vụ/ }).selectOption('1')
-  await btn(p, 'Thêm dịch vụ').click()
-  await expect(p.getByText(/Ăn sáng × 1/)).toBeVisible()
-  const collected = await p.locator('[name=amount]').inputValue()
-  await btn(p, 'Ghi nhận thu mô phỏng').click()
-  await expect(p.getByText('Còn thiếu 0 ₫')).toBeVisible()
-  await btn(p, 'Trả phòng').click()
-  await expect(p.locator('.pill').first()).toHaveText('Đã trả phòng')
-  const number = (await p.locator('h3').first().innerText()).split('Phòng ')[1]
-  await p.goto('/staff/shift')
-  const closing = p.locator('.panel').filter({ hasText: 'Đóng ca ·' })
-  await closing.locator('[name=amount]').fill(collected)
-  await closing.locator('[name=note]').fill('Bàn giao đủ')
-  await closing.getByRole('button').click()
-  await expect(p.getByText('Mở ca · Tiền đầu ca')).toBeVisible()
-  await p.context().clearCookies()
-  await login(p, 'clean')
-  const room = p.locator('.panel').filter({ has: p.getByText('Phòng ' + number, { exact: true }) })
-  await room.getByRole('button', { name: 'Đang dọn' }).click()
-  await room.getByRole('button', { name: 'Sạch' }).click()
-  await expect(room.locator('.pms-status').filter({ hasText: /^Sạch$/ })).toBeVisible()
+  await p.goto('/booking?roomTypeId=2')
+  await expect(p).toHaveURL(/403/)
 })

@@ -94,6 +94,7 @@ async function topup(run, r, b, amount, method) {
 async function change(run, r, d, preview) {
   await expire(run)
   const b = await own(run, r)
+  check(false, 410, 'QR_ONLY', 'Đổi ngày có tính tiền mô phỏng đã ngừng')
   const receipt = { actor: r.user.id, token: preview ? null : key(r) },
     digest = hash(JSON.stringify([b.id, d]))
   if (!preview) {

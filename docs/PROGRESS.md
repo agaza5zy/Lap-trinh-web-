@@ -86,3 +86,9 @@ Chưa chạy Docker, CI GitHub, Azure hoặc Vercel. Cần thay host mẫu khi t
 - Luồng trực tiếp từ đơn sang QR BIDV/MoMo 5.000 ₫; bỏ tạo payment mock, nút mô phỏng và giá phòng ở checkout khách. Liên kết cũ vẫn tương thích; không đổi API, SQL, QR hoặc quyền truy cập.
 - Giữ nghiệp vụ mô phỏng nội bộ và cơ chế hết hạn đơn; đối soát chuyển khoản độc lập, không giả xác nhận giao dịch hay xác nhận lưu trú.
 - PASS lint, build, 9 kiểm thử UI với API mock, 3 kiểm thử API experience với DB mock. Đã cập nhật bài kiểm thử E2E đặt phòng/hủy đơn theo giao diện mới; chưa chạy E2E SQL thực, deploy cloud, chuyển khoản thật (SKIPPED_MISSING_CREDENTIALS).
+
+## 2026-12-30 – 3.5 QR theo đơn
+- Tạo mã QR theo đơn khách mới, xác thực chủ đơn, giá cố định 5.000 VND; gửi báo chuyển không thay trạng thái nhận tiền.
+- Admin đối chiếu amount/ref; giao dịch đến muộn không phục hồi đơn hết hạn. Ghi nhận hoàn thủ công riêng.
+- Bỏ mục Trải nghiệm QR và luồng mô phỏng mới; giữ lịch sử. Migration 010 không reset QR, không xóa dữ liệu, không thay Google OAuth.
+- Kiểm thử unit API và Playwright mock API đã chạy; SQL Server local 1433 không kết nối nên bộ tích hợp DB chưa đạt.

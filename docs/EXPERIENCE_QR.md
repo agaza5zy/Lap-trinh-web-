@@ -1,3 +1,5 @@
+> **Cập nhật 3.5:** hướng dẫn này mô tả phiên bản trước. Xem [thanh toán QR theo đơn](QR_BOOKING_DEPLOY.md) cho bản hiện hành; không tạo giao dịch mô phỏng hoặc trải nghiệm riêng.
+
 # VNHotel – chuyển khoản trải nghiệm 5.000 ₫
 Đây là chức năng riêng được chủ đồ án yêu cầu để trải nghiệm chuyển khoản ngoài ứng dụng. Nó không phải dịch vụ lưu trú, không tích hợp ngân hàng hoặc ví, không tự khấu trừ tiền. Không dùng giá phòng làm số tiền thực. Các bảng payments/refunds/bookings và API mock cũ không bị đổi. Lượt trải nghiệm có thể tham chiếu đơn mô phỏng của người đang đăng nhập hoặc chạy độc lập khi chưa đăng nhập (SMTP hiện tắt); không tự xác nhận đặt phòng hoặc tạo doanh thu phòng.
 ## Cập nhật

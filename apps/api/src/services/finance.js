@@ -1,10 +1,9 @@
 import * as queriesSQL from '../repositories/finance.js'
 import { z } from 'zod'
-import QRCode from 'qrcode'
 import { q, transaction } from '../repositories/sql.js'
 import { env } from '../config.js'
 import { check, day, endpoint, sales, desk, mac, equal, random, reason, money, audit } from './core.js'
-import { eligible, expire, free, key, lock, notify, own, summary, transition } from './inventory.js'
+import { expire, free, key, lock, notify, own, summary, transition } from './inventory.js'
 export const sign = (event) => mac(JSON.stringify(event), env.MOCK_WEBHOOK_SECRET)
 export const eventFor = (p, scenario) => ({
   event: random(),
@@ -63,6 +62,7 @@ export async function settle(event, signature, r = {}) {
     })
     check(p && Number(p.amount) === event.amount)
     const [b] = await run(summary + queriesSQL.byBooking, { id: p.booking_id })
+    check(!b.qr_checkout, 409, 'QR_ONLY', 'Đơn QR không nhận giao dịch mô phỏng')
     const [old] = await run(queriesSQL.eventByKey, {
       key: event.event,
     })
@@ -148,74 +148,17 @@ async function result(r) {
     bookingStatus: b.status,
     bookingId: b.id,
     code: b.code,
-    qr: ['BANK_QR', 'MOMO', 'VNPAY'].includes(p.method)
-      ? await QRCode.toDataURL('VNHotel-DEMO:' + p.method + ':' + p.provider_ref)
-      : null,
+    qr: null, // Historical transaction only; do not generate a mock QR.
   }
 }
 export function finance(api) {
-  endpoint(
-    api,
-    'post',
-    '/bookings/:id/payments',
-    sales,
-    z.strictObject({ provider: z.literal('mock'), method: z.enum(['BANK_QR', 'MOMO', 'VNPAY']) }),
-    async (r, d) => {
-      eligible(r)
-      const token = key(r)
-      return transaction(async (run) => {
-        await expire(run)
-        const b = await own(run, r)
-        const [old] = await run(queriesSQL.paymentByToken, { id: b.id, token })
-        if (old) {
-          check(old.method === d.method)
-          return view(old)
-        }
-        check(b.status === 'PENDING_PAYMENT' && b.total > 0)
-        check(
-          JSON.parse(b.policy_snapshot)[d.method] !== false,
-          422,
-          'METHOD',
-          'Kênh không áp dụng cho đơn này',
-        )
-        const [pending] = await run(queriesSQL.pendingPayment, {
-          id: b.id,
-        })
-        check(!pending, 409, 'PENDING', 'Hãy xử lý giao dịch đang chờ')
-        const [p] = await run(queriesSQL.createPayment, {
-          id: b.id,
-          actor: r.user.id,
-          method: d.method,
-          ref: random().slice(0, 24),
-          token,
-        })
-        await audit(run, r, 'PAYMENT_CREATE', p.id)
-        return view(p)
-      })
-    },
-    201,
+  // Legacy payment history is readable but no new simulated payments/actions are accepted.
+  endpoint(api, 'post', '/bookings/:id/payments', sales, null, () =>
+    check(false, 410, 'QR_ONLY', 'Thanh toán mô phỏng đã ngừng'),
   )
   endpoint(api, 'get', '/payments/:id', sales, null, result)
-  endpoint(
-    api,
-    'post',
-    '/demo/payments/:id/action',
-    sales,
-    z.strictObject({ scenario: z.enum(['SUCCESS', 'FAILURE', 'CANCEL', 'PENDING']) }),
-    async (r, d) => {
-      eligible(r)
-      const { p } = await payment(q, r)
-      if (p.status === 'EXPIRED' || (p.status === 'PENDING' && p.expires_at <= new Date())) {
-        await transaction(expire)
-        check(false, 409, 'EXPIRED', 'Đã hết thời gian giữ phòng')
-      }
-      check(p.provider === 'mock')
-      if (p.status === 'PENDING' && d.scenario !== 'PENDING') {
-        const event = eventFor(p, d.scenario)
-        await settle(event, sign(event), r)
-      }
-      return result(r)
-    },
+  endpoint(api, 'post', '/demo/payments/:id/action', sales, null, () =>
+    check(false, 410, 'QR_ONLY', 'Thanh toán mô phỏng đã ngừng'),
   )
   for (const preview of [true, false])
     endpoint(
@@ -230,6 +173,11 @@ export function finance(api) {
           const b = await own(run, r)
           check(['PENDING_PAYMENT', 'CONFIRMED'].includes(b.status))
           check(!d.hotel || desk.includes(r.user.role), 403, 'FORBIDDEN', 'Không đủ quyền')
+          if (b.qr_checkout) {
+            if (preview) return { percent: 0, refundAmount: 0, manualQR: true }
+            await transition(run, b, 'CANCELLED', r, d.reason)
+            return { status: b.status, manualQR: true }
+          }
           const quote = cancelPrice(b, d.hotel)
           if (preview) return quote
           await transition(run, b, 'CANCELLED', r, d.reason)

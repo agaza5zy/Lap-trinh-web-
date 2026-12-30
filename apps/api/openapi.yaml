@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
-  title: VNHotel · API mô phỏng
-  version: 3.2.0
+  title: VNHotel · API đặt phòng và đối soát QR
+  version: 3.5.0
   description: Dữ liệu học tập, VNĐ. Phiên cookie HttpOnly. Lấy token tại GET
     /auth/csrf trước khi ghi. Thời gian UTC, ngày ở theo giờ Việt Nam.
 servers:
@@ -1915,8 +1915,7 @@ paths:
       tags:
         - bookings
       summary: POST /bookings
-      description: Quyền ADMIN, RECEPTIONIST, CUSTOMER. Khách chỉ thao tác trên dữ
-        liệu của mình.
+      description: Quyền CUSTOMER. Khách chỉ thao tác trên dữ liệu của mình.
       parameters:
         - in: header
           name: X-CSRF-Token
@@ -2295,7 +2294,7 @@ paths:
             minLength: 8
             maxLength: 64
       responses:
-        "201":
+        "200":
           description: Thành công
           content:
             application/json:
@@ -2363,26 +2362,6 @@ paths:
                 $ref: "#/components/schemas/Error"
       security:
         - session: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                provider:
-                  type: string
-                  const: mock
-                method:
-                  type: string
-                  enum:
-                    - BANK_QR
-                    - MOMO
-                    - VNPAY
-              required:
-                - provider
-                - method
-              additionalProperties: false
   /payments/{id}:
     get:
       tags:
@@ -2554,23 +2533,6 @@ paths:
                 $ref: "#/components/schemas/Error"
       security:
         - session: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                scenario:
-                  type: string
-                  enum:
-                    - SUCCESS
-                    - FAILURE
-                    - CANCEL
-                    - PENDING
-              required:
-                - scenario
-              additionalProperties: false
   /bookings/{id}/cancel-preview:
     post:
       tags:
@@ -8621,6 +8583,942 @@ paths:
               type: object
               properties: {}
               additionalProperties: false
+  /experience/config:
+    get:
+      tags:
+        - experience
+      summary: GET /experience/config
+      description: Công khai hoặc theo cấu hình.
+      parameters: []
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties: {}
+        "400":
+          description: Dữ liệu không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Cần đăng nhập
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Thiếu quyền, CSRF hoặc cần xác thực lại
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Không tìm thấy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Xung đột trạng thái
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Vượt giới hạn yêu cầu
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        default:
+          description: Lỗi kiểm tra dữ liệu, xác thực, quyền, xung đột, giới hạn hoặc dịch
+            vụ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /experience/create:
+    post:
+      tags:
+        - experience
+      summary: POST /experience/create
+      description: Công khai hoặc theo cấu hình.
+      parameters:
+        - in: header
+          name: X-CSRF-Token
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties: {}
+        "400":
+          description: Dữ liệu không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Cần đăng nhập
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Thiếu quyền, CSRF hoặc cần xác thực lại
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Không tìm thấy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Xung đột trạng thái
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Vượt giới hạn yêu cầu
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        default:
+          description: Lỗi kiểm tra dữ liệu, xác thực, quyền, xung đột, giới hạn hoặc dịch
+            vụ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /experience/status:
+    post:
+      tags:
+        - experience
+      summary: POST /experience/status
+      description: Công khai hoặc theo cấu hình.
+      parameters:
+        - in: header
+          name: X-CSRF-Token
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties: {}
+        "400":
+          description: Dữ liệu không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Cần đăng nhập
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Thiếu quyền, CSRF hoặc cần xác thực lại
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Không tìm thấy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Xung đột trạng thái
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Vượt giới hạn yêu cầu
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        default:
+          description: Lỗi kiểm tra dữ liệu, xác thực, quyền, xung đột, giới hạn hoặc dịch
+            vụ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                token:
+                  type: string
+                  pattern: ^[a-f0-9]{64}$
+              required:
+                - token
+              additionalProperties: false
+  /experience/report:
+    post:
+      tags:
+        - experience
+      summary: POST /experience/report
+      description: Công khai hoặc theo cấu hình.
+      parameters:
+        - in: header
+          name: X-CSRF-Token
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties: {}
+        "400":
+          description: Dữ liệu không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Cần đăng nhập
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Thiếu quyền, CSRF hoặc cần xác thực lại
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Không tìm thấy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Xung đột trạng thái
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Vượt giới hạn yêu cầu
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        default:
+          description: Lỗi kiểm tra dữ liệu, xác thực, quyền, xung đột, giới hạn hoặc dịch
+            vụ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                token:
+                  type: string
+                  pattern: ^[a-f0-9]{64}$
+              required:
+                - token
+              additionalProperties: false
+  /bookings/{id}/qr-payment:
+    get:
+      tags:
+        - bookings
+      summary: GET /bookings/{id}/qr-payment
+      description: Quyền ADMIN, RECEPTIONIST, CUSTOMER. Khách chỉ thao tác trên dữ
+        liệu của mình.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties: {}
+        "400":
+          description: Dữ liệu không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Cần đăng nhập
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Thiếu quyền, CSRF hoặc cần xác thực lại
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Không tìm thấy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Xung đột trạng thái
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Vượt giới hạn yêu cầu
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        default:
+          description: Lỗi kiểm tra dữ liệu, xác thực, quyền, xung đột, giới hạn hoặc dịch
+            vụ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - session: []
+    post:
+      tags:
+        - bookings
+      summary: POST /bookings/{id}/qr-payment
+      description: Quyền CUSTOMER. Khách chỉ thao tác trên dữ liệu của mình.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - in: header
+          name: X-CSRF-Token
+          required: true
+          schema:
+            type: string
+      responses:
+        "201":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties: {}
+        "400":
+          description: Dữ liệu không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Cần đăng nhập
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Thiếu quyền, CSRF hoặc cần xác thực lại
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Không tìm thấy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Xung đột trạng thái
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Vượt giới hạn yêu cầu
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        default:
+          description: Lỗi kiểm tra dữ liệu, xác thực, quyền, xung đột, giới hạn hoặc dịch
+            vụ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                method:
+                  type: string
+                  enum:
+                    - BIDV
+                    - MOMO
+                consent:
+                  type: boolean
+                  const: true
+              required:
+                - method
+                - consent
+              additionalProperties: false
+  /bookings/{id}/qr-report:
+    post:
+      tags:
+        - bookings
+      summary: POST /bookings/{id}/qr-report
+      description: Quyền CUSTOMER. Khách chỉ thao tác trên dữ liệu của mình.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - in: header
+          name: X-CSRF-Token
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties: {}
+        "400":
+          description: Dữ liệu không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Cần đăng nhập
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Thiếu quyền, CSRF hoặc cần xác thực lại
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Không tìm thấy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Xung đột trạng thái
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Vượt giới hạn yêu cầu
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        default:
+          description: Lỗi kiểm tra dữ liệu, xác thực, quyền, xung đột, giới hạn hoặc dịch
+            vụ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                confirm:
+                  type: boolean
+                  const: true
+              required:
+                - confirm
+              additionalProperties: false
+  /bookings/{id}/qr-image:
+    get:
+      tags:
+        - bookings
+      summary: GET /bookings/{id}/qr-image
+      description: Quyền CUSTOMER. Khách chỉ thao tác trên dữ liệu của mình.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties: {}
+        "400":
+          description: Dữ liệu không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Cần đăng nhập
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Thiếu quyền, CSRF hoặc cần xác thực lại
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Không tìm thấy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Xung đột trạng thái
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Vượt giới hạn yêu cầu
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        default:
+          description: Lỗi kiểm tra dữ liệu, xác thực, quyền, xung đột, giới hạn hoặc dịch
+            vụ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - session: []
+  /admin/experience/config:
+    get:
+      tags:
+        - admin
+      summary: GET /admin/experience/config
+      description: Quyền ADMIN. Khách chỉ thao tác trên dữ liệu của mình.
+      parameters: []
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                  page:
+                    type: integer
+                  pageSize:
+                    type: integer
+                  total:
+                    type: integer
+        "400":
+          description: Dữ liệu không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Cần đăng nhập
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Thiếu quyền, CSRF hoặc cần xác thực lại
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Không tìm thấy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Xung đột trạng thái
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Vượt giới hạn yêu cầu
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        default:
+          description: Lỗi kiểm tra dữ liệu, xác thực, quyền, xung đột, giới hạn hoặc dịch
+            vụ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - session: []
+    post:
+      tags:
+        - admin
+      summary: POST /admin/experience/config
+      description: Quyền ADMIN. Khách chỉ thao tác trên dữ liệu của mình.
+      parameters:
+        - in: header
+          name: X-CSRF-Token
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties: {}
+        "400":
+          description: Dữ liệu không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Cần đăng nhập
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Thiếu quyền, CSRF hoặc cần xác thực lại
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Không tìm thấy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Xung đột trạng thái
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Vượt giới hạn yêu cầu
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        default:
+          description: Lỗi kiểm tra dữ liệu, xác thực, quyền, xung đột, giới hạn hoặc dịch
+            vụ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                enabled:
+                  type: boolean
+                confirm:
+                  type: boolean
+                  const: true
+              required:
+                - enabled
+                - confirm
+              additionalProperties: false
+  /admin/experience/transfers:
+    get:
+      tags:
+        - admin
+      summary: GET /admin/experience/transfers
+      description: Quyền ADMIN. Khách chỉ thao tác trên dữ liệu của mình.
+      parameters:
+        - in: query
+          name: page
+          required: false
+          schema:
+            default: 1
+            type: integer
+            minimum: 1
+            maximum: 10000
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                  page:
+                    type: integer
+                  pageSize:
+                    type: integer
+                  total:
+                    type: integer
+        "400":
+          description: Dữ liệu không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Cần đăng nhập
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Thiếu quyền, CSRF hoặc cần xác thực lại
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Không tìm thấy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Xung đột trạng thái
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Vượt giới hạn yêu cầu
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        default:
+          description: Lỗi kiểm tra dữ liệu, xác thực, quyền, xung đột, giới hạn hoặc dịch
+            vụ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - session: []
+  /admin/experience/transfers/{id}:
+    post:
+      tags:
+        - admin
+      summary: POST /admin/experience/transfers/{id}
+      description: Quyền ADMIN. Khách chỉ thao tác trên dữ liệu của mình.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - in: header
+          name: X-CSRF-Token
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties: {}
+        "400":
+          description: Dữ liệu không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Cần đăng nhập
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Thiếu quyền, CSRF hoặc cần xác thực lại
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Không tìm thấy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Xung đột trạng thái
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Vượt giới hạn yêu cầu
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        default:
+          description: Lỗi kiểm tra dữ liệu, xác thực, quyền, xung đột, giới hạn hoặc dịch
+            vụ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  properties:
+                    action:
+                      type: string
+                      const: receive
+                    reference:
+                      type: string
+                      pattern: ^[A-Z0-9._/ -]{3,100}$
+                    amount:
+                      type: number
+                      const: 5000
+                    confirm:
+                      type: boolean
+                      const: true
+                  required:
+                    - action
+                    - reference
+                    - amount
+                    - confirm
+                  additionalProperties: false
+                - type: object
+                  properties:
+                    action:
+                      type: string
+                      const: refund
+                    reference:
+                      type: string
+                      pattern: ^[A-Z0-9._/ -]{3,100}$
+                    amount:
+                      type: number
+                      const: 5000
+                    confirm:
+                      type: boolean
+                      const: true
+                  required:
+                    - action
+                    - reference
+                    - amount
+                    - confirm
+                  additionalProperties: false
+                - type: object
+                  properties:
+                    action:
+                      type: string
+                      const: reject
+                    reason:
+                      type: string
+                      minLength: 3
+                      maxLength: 300
+                    confirm:
+                      type: boolean
+                      const: true
+                  required:
+                    - action
+                    - reason
+                    - confirm
+                  additionalProperties: false
   /health/live:
     get:
       tags:

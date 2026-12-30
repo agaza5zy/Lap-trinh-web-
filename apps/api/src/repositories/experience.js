@@ -10,7 +10,7 @@ export const upload = {
   MOMO: 'update experience_settings set momo_image=@image,momo_mime=@mime,enabled=0 where id=1',
 }
 const fields =
-  'id,code,booking_id,method,amount,status,created_at,reported_at,received_at,refunded_at,rejection_reason'
+  'id,code,booking_id,is_booking_payment,method,amount,status,created_at,reported_at,received_at,refunded_at,rejection_reason'
 export const byToken = 'select ' + fields + ' from experience_transfers where access_hash=@hash'
 export const byId = 'select ' + fields + ' from experience_transfers where id=@id'
 export const insert =
@@ -20,7 +20,7 @@ export const report =
 export const list =
   'select ' +
   fields +
-  ',received_by,refunded_by,receipt_ref,refund_ref from experience_transfers order by id desc offset @offset rows fetch next 50 rows only'
+  ',received_by,refunded_by,receipt_ref,refund_ref,(select b.status from bookings b where b.id=experience_transfers.booking_id) booking_status,(select b.code from bookings b where b.id=experience_transfers.booking_id) booking_code from experience_transfers order by id desc offset @offset rows fetch next 50 rows only'
 export const transitions = {
   receive:
     "update experience_transfers set status='RECEIVED',received_at=sysutcdatetime(),received_by=@actor,receipt_ref=@ref where id=@id",
@@ -29,3 +29,12 @@ export const transitions = {
   reject: "update experience_transfers set status='REJECTED',rejection_reason=@reason where id=@id",
 }
 export const booking = 'select user_id from bookings where id=@id'
+
+export const byBooking =
+  'select ' + fields + ' from experience_transfers where booking_id=@booking and is_booking_payment=1'
+export const insertBooking =
+  'insert experience_transfers(code,access_hash,booking_id,method,is_booking_payment) output inserted.id values(@code,@hash,@booking,@method,1)'
+export const extendHold =
+  "update bookings set expires_at=dateadd(hour,24,sysutcdatetime()) where id=@id and qr_checkout=1 and status='PENDING_PAYMENT' and expires_at>sysutcdatetime()"
+
+export const receiptById = 'select receipt_ref from experience_transfers where id=@id'

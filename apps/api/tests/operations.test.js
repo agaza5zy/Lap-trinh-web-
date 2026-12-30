@@ -99,13 +99,14 @@ it('alert deduplication, resolution and controlled outbox retry', async () => {
 })
 it('search is global, owner scoped, shift filter enforces actor', async () => {
   const a = await agent('desk'),
-    other = await agent('guest2')
+    other = await agent('guest2'),
+    customer = await agent('guest1')
   const url = '/bookings?search='
   const v = (
     await a.post('/quotes', { roomTypeId: 2, checkIn: day(100), checkOut: day(101), guests: 1 })
   ).body
   const tag = random().slice(0, 12)
-  const { body: b } = await a
+  const { body: b } = await customer
     .post('/bookings', {
       roomTypeId: 2,
       checkIn: day(100),

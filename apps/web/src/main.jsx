@@ -60,11 +60,7 @@ function App() {
             <NavLink to="/">Trang chủ</NavLink>
             <NavLink to="/rooms">Hạng phòng</NavLink>
             <NavLink to="/policy">Chính sách</NavLink>
-            {user?.role === 'ADMIN' ? (
-              <NavLink to="/experience-admin">Đối soát QR</NavLink>
-            ) : (
-              <NavLink to="/experience">Trải nghiệm QR</NavLink>
-            )}
+            {user?.role === 'ADMIN' && <NavLink to="/experience-admin">Đối soát QR</NavLink>}
             {office ? (
               <NavLink to={officePath}>Vận hành</NavLink>
             ) : (
@@ -119,7 +115,7 @@ function App() {
               element={protect(<ExperienceAdmin />, user?.role === 'ADMIN')}
             />
             <Route path="/profile" element={protect(<Profile />)} />
-            <Route path="/booking" element={protect(<Booking />, user?.role !== 'HOUSEKEEPING')} />
+            <Route path="/booking" element={protect(<Booking />, user?.role === 'CUSTOMER')} />
             <Route path="/my-bookings" element={protect(<Orders />, user?.role !== 'HOUSEKEEPING')} />
             <Route path="/my-bookings/:id" element={protect(<Order />, user?.role !== 'HOUSEKEEPING')} />
             <Route
@@ -159,7 +155,9 @@ function App() {
           <span>Đà Lạt · Việt Nam</span>
           <Link to="/terms">Điều khoản</Link>
           <Link to="/privacy">Quyền riêng tư</Link>
-          <span>Website đồ án · Không cung cấp lưu trú · Chuyển khoản trải nghiệm riêng, tự nguyện</span>
+          <span>
+            Website đồ án · Không cung cấp lưu trú · Khoản kiểm thử 5.000 ₫ mỗi đơn · Hoàn thủ công
+          </span>
         </div>
       </footer>
     </Session.Provider>

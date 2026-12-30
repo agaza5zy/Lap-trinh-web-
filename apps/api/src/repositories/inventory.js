@@ -34,7 +34,7 @@ export const expirePayments =
 export const allocate = `insert room_nights select @room,[date],@item from openjson(@data) with ([date] date)
 insert booking_nightly_rates select @item,[date],price from openjson(@data) with ([date] date,price bigint)`
 
-export const bookingSummary = `select b.id,b.code,b.user_id,b.guest_name,b.guest_phone,b.guest_email,b.note,b.source,b.guest_count,b.status,b.subtotal,b.discount,b.total,b.policy_snapshot,b.voucher,b.created_at,convert(char(10),b.check_in,23) checkIn,convert(char(10),b.check_out,23) checkOut,b.expires_at expiresAt,i.room_type_id roomTypeId,i.room_id roomId,i.id itemId,t.name,r.room_number roomNumber,r.housekeeping_status cleaning,
+export const bookingSummary = `select b.id,b.code,b.user_id,b.guest_name,b.guest_phone,b.guest_email,b.note,b.source,b.guest_count,b.status,b.subtotal,b.discount,b.total,b.policy_snapshot,b.voucher,b.created_at,b.qr_checkout,(select status from experience_transfers where booking_id=b.id and is_booking_payment=1) qr_status,convert(char(10),b.check_in,23) checkIn,convert(char(10),b.check_out,23) checkOut,b.expires_at expiresAt,i.room_type_id roomTypeId,i.room_id roomId,i.id itemId,t.name,r.room_number roomNumber,r.housekeeping_status cleaning,
 coalesce((select sum(amount) from payments where booking_id=b.id and status='SUCCEEDED'),0)-coalesce((select sum(f.amount) from refunds f join payments p on p.id=f.payment_id where p.booking_id=b.id and f.status<>'REJECTED'),0) paid
 from bookings b join booking_items i on b.id=i.booking_id join room_types t on t.id=i.room_type_id join rooms r on r.id=i.room_id `
 
@@ -43,8 +43,8 @@ export const ownedBooking = 'where b.id=@id and (@staff=1 or b.user_id=@uid)'
 export const replay =
   'select id,payload_hash from bookings where created_by=@uid and idempotency_key=@token'
 
-export const createBooking = `insert bookings(code,user_id,guest_name,guest_phone,guest_email,note,source,check_in,check_out,guest_count,status,expires_at,subtotal,discount,total,policy_snapshot,idempotency_key,created_by,payload_hash,voucher)
-values(@code,@owner,@guest,@phone,@mail,@note,@source,@a,@b,@guests,@status,case when @source='WEB' then dateadd(minute,15,sysutcdatetime()) end,@subtotal,@discount,@total,@policy,@token,@uid,@digest,@voucher)
+export const createBooking = `insert bookings(code,user_id,guest_name,guest_phone,guest_email,note,source,check_in,check_out,guest_count,status,expires_at,subtotal,discount,total,policy_snapshot,idempotency_key,created_by,payload_hash,voucher,qr_checkout)
+values(@code,@owner,@guest,@phone,@mail,@note,@source,@a,@b,@guests,@status,case when @source='WEB' then dateadd(minute,15,sysutcdatetime()) end,@subtotal,@discount,@total,@policy,@token,@uid,@digest,@voucher,case when @source='WEB' then 1 else 0 end)
 declare @booking int=scope_identity()
 insert booking_items values(@booking,@room,@type)
 declare @item int=scope_identity()
@@ -52,7 +52,7 @@ insert room_nights select @room,[date],@item from openjson(@data) with ([date] d
 insert booking_nightly_rates select @item,[date],price from openjson(@data) with ([date] date,price bigint)
 insert booking_status_history(booking_id,to_status,actor_id) values(@booking,@status,@uid)
 insert audit_logs(actor_id,action,target_id,result,correlation_id) values(@uid,@status,@booking,'OK',@cid)
-insert notifications_outbox(template,recipient,payload,dedup_key) values(@status,@mail,(select @code code,@total total for json path,without_array_wrapper),concat(@booking,'-',@status))
+if @source<>'WEB' insert notifications_outbox(template,recipient,payload,dedup_key) values(@status,@mail,(select @code code,@total total for json path,without_array_wrapper),concat(@booking,'-',@status))
 select @booking id`
 
 export const typeById = ' and id=@id'

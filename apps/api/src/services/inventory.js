@@ -144,7 +144,7 @@ export async function transition(run, b, status, r = {}, reason = '') {
     today: day(),
   })
   await audit(run, r, status, b.id)
-  if (b.guest_email) await notify(run, b, status)
+  if (b.guest_email && !b.qr_checkout) await notify(run, b, status)
   b.status = status
 }
 export function notify(run, b, template, ref = '') {
@@ -310,7 +310,7 @@ export function inventory(api) {
       return { days }
     },
   )
-  endpoint(api, 'post', '/bookings', sales, booking, create, 201)
+  endpoint(api, 'post', '/bookings', ['CUSTOMER'], booking, create, 201)
   endpoint(
     api,
     'get',
@@ -367,7 +367,12 @@ export function inventory(api) {
     }
     return {
       ...b,
-      paymentOptions: optionsFor(JSON.parse(b.policy_snapshot)),
+      paymentOptions: b.qr_checkout
+        ? [
+            { method: 'BIDV', label: 'BIDV – VietQR', provider: 'manual-qr' },
+            { method: 'MOMO', label: 'MoMo', provider: 'manual-qr' },
+          ]
+        : optionsFor(JSON.parse(b.policy_snapshot)),
       history: await q(queriesSQL.history, p),
       payments: await q(queriesSQL.payments, p),
       refunds: await q(queriesSQL.refunds, p),

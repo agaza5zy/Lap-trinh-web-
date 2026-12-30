@@ -11,15 +11,15 @@ export const assignRoom =
 export const totals = `declare @start datetime2=dateadd(hour,-7,cast(@a as datetime2)),@finish datetime2=dateadd(hour,-7,cast(@b as datetime2))
 select (select coalesce(sum(amount),0) from payments where status='SUCCEEDED' and paid_at>=@start and paid_at<@finish) gross,
 (select coalesce(sum(amount),0) from refunds where status='SUCCEEDED' and refunded_at>=@start and refunded_at<@finish) refunded,
-(select count(*) from bookings where created_at>=@start and created_at<@finish) bookings,
-(select count(*) from bookings where created_at>=@start and created_at<@finish and status='CANCELLED') cancelled,
+(select count(*) from bookings where qr_checkout=0 and created_at>=@start and created_at<@finish) bookings,
+(select count(*) from bookings where qr_checkout=0 and created_at>=@start and created_at<@finish and status='CANCELLED') cancelled,
 (select count(*) from room_nights n join booking_items i on i.id=n.booking_item_id join bookings b on b.id=i.booking_id where n.stay_date>=@a and n.stay_date<@b and n.stay_date<=cast(dateadd(hour,7,sysutcdatetime()) as date) and b.status in ('CHECKED_IN','COMPLETED')) occupied`
 
 export const byMethod =
   "select method,sum(amount) amount from payments where status='SUCCEEDED' and dateadd(hour,7,paid_at)>=@a and dateadd(hour,7,paid_at)<@b group by method"
 
 export const bySource =
-  'select source,count(*) count from bookings where dateadd(hour,7,created_at)>=@a and dateadd(hour,7,created_at)<@b group by source'
+  'select source,count(*) count from bookings where qr_checkout=0 and dateadd(hour,7,created_at)>=@a and dateadd(hour,7,created_at)<@b group by source'
 
 export const shiftVariance =
   'select staff_id,sum(variance) variance,sum(counted) counted from shifts where dateadd(hour,7,closed_at)>=@a and dateadd(hour,7,closed_at)<@b group by staff_id'

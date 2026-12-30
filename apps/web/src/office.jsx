@@ -31,7 +31,6 @@ import {
   money,
   call,
   Empty,
-  CTA,
   vn,
   labels,
   client,
@@ -747,7 +746,7 @@ function BookingTable({ rows }) {
                 {date(b.checkIn)}
                 <small className="pms-cell-sub">{date(b.checkOut)}</small>
               </td>
-              <td>{money(b.total)}</td>
+              <td>{b.qr_checkout ? '5.000 ₫ · QR' : money(b.total) + ' · lịch sử'}</td>
               <td>
                 <Status value={b.status} />
               </td>
@@ -780,7 +779,6 @@ function DeskBookings() {
     <>
       <div className="heading">
         <h2>Quản lý đơn đặt</h2>
-        <CTA to="/rooms">Tạo đơn hộ</CTA>
       </div>
       <form
         className="filters"
@@ -856,7 +854,6 @@ function Dashboard() {
         <h2>Lịch lễ tân</h2>
         <div className="flex gap-2 flex-wrap">
           <Refresh data={data} />
-          <CTA to="/rooms">Tạo đơn hộ</CTA>
         </div>
       </div>
       <div className="filters">

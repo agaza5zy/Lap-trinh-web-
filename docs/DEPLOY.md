@@ -1,3 +1,5 @@
+> **Cập nhật 3.5:** hướng dẫn này mô tả phiên bản trước. Xem [thanh toán QR theo đơn](QR_BOOKING_DEPLOY.md) cho bản hiện hành; không tạo giao dịch mô phỏng hoặc trải nghiệm riêng.
+
 # Từ máy cá nhân đến demo trực tuyến
 
 Chưa triển khai hoặc tạo tài nguyên. Các bước dưới đây dành cho môi trường chủ dự án đã phê duyệt. Không bật chế độ thương mại. Kiểm tra lại chi phí, vùng, phiên bản runtime và quyền truy cập trước khi tạo tài nguyên.
