@@ -1,0 +1,42 @@
+{
+  "name": "vnhotel",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*"
+  ],
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "setup": "node setup.js",
+    "db:migrate": "node apps/api/db.js migrate",
+    "db:seed": "node apps/api/db.js seed",
+    "dev": "concurrently -k \"node apps/api/src/index.js\" \"vite apps/web\"",
+    "start": "node apps/api/src/index.js",
+    "lint": "eslint apps e2e *.js",
+    "test": "vitest run apps/api/tests --no-file-parallelism --testTimeout=30000",
+    "test:e2e": "playwright test",
+    "build": "vite build apps/web",
+    "check": "npm run lint && npm test && npm run build",
+    "db:test": "node apps/api/db.js migrate --test-db && node apps/api/db.js seed --test-db",
+    "test:load": "node apps/api/load.js --test-db --read && node apps/api/load.js --test-db",
+    "openapi": "node apps/api/openapi.js",
+    "format": "prettier --write \"apps/**/*.{js,jsx,css,html}\" \"e2e/*.js\" \"*.js\""
+  },
+  "devDependencies": {
+    "vitest": "latest",
+    "supertest": "latest",
+    "prettier": "latest",
+    "eslint": "latest",
+    "@eslint/js": "latest",
+    "globals": "latest",
+    "eslint-plugin-react": "latest",
+    "@playwright/test": "latest",
+    "concurrently": "latest",
+    "yaml": "latest"
+  },
+  "optionalDependencies": {
+    "msnodesqlv8": "latest"
+  }
+}

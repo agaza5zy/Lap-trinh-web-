@@ -1,0 +1,10 @@
+README.md
+apps/web/src/main.jsx
+apps/web/src/rooms.jsx
+apps/web/src/style.css
+docs/PROGRESS.md
+docs/SPEC.md
+docs/TESTS.md
+docs/UPGRADE_3.4.md
+scripts/test-pms.mjs
+scripts/test-ui.mjs

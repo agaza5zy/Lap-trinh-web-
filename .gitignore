@@ -1,0 +1,12 @@
+node_modules/
+.env*
+!.env.example
+dist/
+uploads/
+test-results/
+playwright-report/
+*.log
+*.bak
+
+.preview-running
+VNHotel-source.zip
