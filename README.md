@@ -109,3 +109,6 @@ Bỏ thanh thông báo đầu trang; giữ ghi chú trải nghiệm dưới tìm
 
 ### Trải nghiệm QR 5.000 đồng (tùy chọn, đối soát thủ công)
 Phạm vi mới theo yêu cầu chủ đồ án: chuyển khoản tự nguyện ngoài hệ thống, tách khỏi thanh toán phòng mock và doanh thu PMS. Không có giao dịch thật do website thực thi, không có API ngân hàng. Migration 009 bổ sung bảng riêng; mặc định tắt. Admin tải QR gốc trong /experience-admin (không commit QR), xác minh người nhận bằng app ngân hàng rồi chủ động bật. Người dùng mở /experience, đồng ý, nhận mã, chuyển đúng 5.000 ₫ và báo đã chuyển. Admin kiểm tra sao kê, ghi mã giao dịch nhận và sau khi thực sự hoàn trả thì ghi mã hoàn. Không xác nhận từ ảnh chụp hoặc lời khai. Xem docs/EXPERIENCE_QR.md.
+
+### QR trải nghiệm ngay tại bước thanh toán đơn
+Ở `/payment/result?id=...`, nếu chọn chuyển khoản ngân hàng hoặc MoMo, khách có thể tự nguyện nhận QR thật 5.000 ₫ sau khi xác nhận hiểu đây là đồ án. QR lấy từ cấu hình Admin hiện có và mã lượt được liên kết với đơn. Không chuyển theo giá phòng mô phỏng; khách có thể bỏ qua trải nghiệm và dùng nút mô phỏng miễn phí. VNPAY vẫn mô phỏng. Cập nhật giao diện này không cần đổi backend, migration, biến môi trường hoặc tải lại QR.

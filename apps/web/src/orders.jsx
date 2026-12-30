@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { ExperiencePanel } from './experience'
 import {
   CreditCard,
   Smartphone,
@@ -93,8 +94,8 @@ export function Orders() {
   )
 }
 const paymentChannels = {
-  BANK_QR: { title: 'Chuyển khoản ngân hàng', detail: 'QR thử nghiệm', icon: ScanLine, theme: 'bank' },
-  MOMO: { title: 'Ví MoMo', detail: 'Ví điện tử mô phỏng', icon: Smartphone, theme: 'wallet' },
+  BANK_QR: { title: 'Chuyển khoản ngân hàng', detail: 'BIDV / QR', icon: ScanLine, theme: 'bank' },
+  MOMO: { title: 'Ví MoMo', detail: 'Ví điện tử / QR', icon: Smartphone, theme: 'wallet' },
   VNPAY: { title: 'VNPAY', detail: 'Cổng ngân hàng mô phỏng', icon: CreditCard, theme: 'gateway' },
 }
 function PaymentMethod({ method, children }) {
@@ -130,23 +131,33 @@ export function Payment() {
           const pending = p.status === 'PENDING',
             success = p.status === 'SUCCEEDED'
           const channel = paymentChannels[p.method]
+          const hasExperience = ['BANK_QR', 'MOMO'].includes(p.method) && Number(p.bookingId) > 0
           return (
             <div className="split payment-layout">
               <section className="panel payment-main stack">
                 <PaymentMethod method={p.method} />
+                {hasExperience && (
+                  <ExperiencePanel
+                    key={p.bookingId + ':' + p.method}
+                    booking={Number(p.bookingId)}
+                    initialMethod={p.method === 'MOMO' ? 'MOMO' : 'BIDV'}
+                    embedded
+                  />
+                )}
                 {pending ? (
                   <>
                     <div className="payment-title">
-                      <h2>Thanh toán mô phỏng</h2>
+                      <h2>Thanh toán phòng mô phỏng</h2>
                       <Timer until={p.expiresAt} />
                     </div>
                     <div className="mobile-payment-amount">
-                      <small>Số tiền cần thanh toán</small>
+                      <small>Giá phòng mô phỏng</small>
                       <strong>{money(p.amount)}</strong>
                     </div>
                     <p className="demo-warning">
-                      <ShieldCheck size={19} /> Chỉ dùng dữ liệu thử. Không nhập thông tin ngân hàng,
-                      không chuyển tiền thật.
+                      <ShieldCheck size={19} /> Phần mô phỏng này không cần chuyển tiền.
+                      {hasExperience &&
+                        ' Khoản trải nghiệm thật 5.000 ₫ ở trên là tùy chọn, không phải giá phòng.'}
                     </p>
                     {p.method === 'VNPAY' && (
                       <label>
@@ -159,7 +170,7 @@ export function Payment() {
                         </select>
                       </label>
                     )}
-                    {p.qr && (
+                    {p.qr && !hasExperience && (
                       <div className="payment-qr">
                         <img
                           className="qr"
@@ -169,23 +180,27 @@ export function Payment() {
                         <span>DEMO · KHÔNG CÓ GIÁ TRỊ THANH TOÁN</span>
                       </div>
                     )}
-                    <div className="payment-instructions">
-                      <h3>
-                        {p.method === 'BANK_QR'
-                          ? 'Thông tin chuyển khoản thử'
-                          : 'Thông tin giao dịch thử'}
-                      </h3>
-                      <div className="line">
-                        Đơn vị nhận <b>VNHOTEL DEMO</b>
+                    {!hasExperience && (
+                      <div className="payment-instructions">
+                        <h3>
+                          {p.method === 'BANK_QR'
+                            ? 'Thông tin chuyển khoản thử'
+                            : 'Thông tin giao dịch thử'}
+                        </h3>
+                        <div className="line">
+                          Đơn vị nhận <b>VNHOTEL DEMO</b>
+                        </div>
+                        <div className="line">
+                          Mã đơn <b>{p.code}</b>
+                        </div>
+                        <div className="line">
+                          Số tiền <b>{money(p.amount)}</b>
+                        </div>
+                        <small>
+                          Không có số tài khoản thật. Mã QR chỉ chứa mã tham chiếu thử nghiệm.
+                        </small>
                       </div>
-                      <div className="line">
-                        Mã đơn <b>{p.code}</b>
-                      </div>
-                      <div className="line">
-                        Số tiền <b>{money(p.amount)}</b>
-                      </div>
-                      <small>Không có số tài khoản thật. Mã QR chỉ chứa mã tham chiếu thử nghiệm.</small>
-                    </div>
+                    )}
                     <Action
                       disabled={processing || (p.method === 'VNPAY' && !bank)}
                       go={async () => {
@@ -247,7 +262,7 @@ export function Payment() {
                       </h2>
                       <p>
                         {success && p.bookingStatus === 'CONFIRMED'
-                          ? 'Đặt phòng của bạn đã được xác nhận.'
+                          ? 'Đặt phòng mô phỏng của bạn đã được xác nhận.'
                           : 'Kiểm tra trạng thái đơn bên dưới để biết bước tiếp theo.'}
                       </p>
                     </div>
@@ -265,7 +280,7 @@ export function Payment() {
                 {pending && <Link to={'/my-bookings/' + p.bookingId}>← Quay lại chi tiết đơn</Link>}
               </section>
               <aside className="panel stickyBox payment-summary">
-                <span className="eyebrow">TÓM TẮT GIAO DỊCH</span>
+                <span className="eyebrow">TÓM TẮT ĐƠN MÔ PHỎNG</span>
                 <h3>{p.code}</h3>
                 <div className="line">
                   Kênh <b>{channel?.title || vn(p.method)}</b>
@@ -274,12 +289,13 @@ export function Payment() {
                   Trạng thái <span className="pill">{vn(p.status)}</span>
                 </div>
                 <hr />
-                <small>Tổng thanh toán</small>
+                <small>Tổng giá phòng mô phỏng</small>
                 <div className="payment-amount">{money(p.amount)}</div>
                 <small>Mã tham chiếu</small>
                 <p className="reference">{p.reference}</p>
                 <p className="demo-warning">
-                  Đây là môi trường mô phỏng, không phát sinh giao dịch tài chính.
+                  Giá phòng chỉ dùng để mô phỏng, không phải số tiền chuyển thật.
+                  {hasExperience && ' Nếu tự nguyện trải nghiệm QR, chỉ chuyển 5.000 ₫ ở mục riêng.'}
                 </p>
               </aside>
             </div>

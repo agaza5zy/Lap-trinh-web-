@@ -75,3 +75,9 @@ Chưa chạy Docker, CI GitHub, Azure hoặc Vercel. Cần thay host mẫu khi t
 - Tách riêng khoản chuyển tiền ngoài hệ thống với thanh toán phòng mock; migration bổ sung 009 (không sửa migration đã áp dụng); mặc định tắt.
 - Admin upload ảnh QR, bật/tắt riêng, xác nhận/ghi nhận hoàn thủ công và audit; không gửi tiền tự động.
 - Kiểm thử: lint PASS; Vite build PASS; 2 tests tuyến nghiệp vụ với DB mock PASS. SKIPPED_MISSING_CREDENTIALS: SQL Server thực, test tích hợp toàn bộ, Azure/Vercel và giao dịch thật chưa chạy.
+
+## 2026-12-30 – Tích hợp QR trải nghiệm tại bước thanh toán đơn
+- Dùng lại ExperiencePanel cho BANK_QR và MOMO trên /payment/result, liên kết bookingId; giữ trang trải nghiệm riêng và QR do Admin quản lý.
+- Chỉ hiển thị QR thật sau đồng ý; 5.000 ₫ tách khỏi giá phòng mô phỏng, không xác nhận hoặc hoàn tiền tự động. VNPAY giữ mock.
+- Giữ token cũ trong trình duyệt; không hiển thị lượt gắn với đơn khác ở đơn hiện tại. Có thể quay lại /experience để xử lý lượt cũ.
+- PASS: lint, build, 5 kiểm thử UI Chromium với API mock, 3 kiểm thử API experience với DB mock. SKIPPED_MISSING_CREDENTIALS: SQL thật, live OAuth, cloud deployment, chuyển tiền thực; không thay đổi backend.

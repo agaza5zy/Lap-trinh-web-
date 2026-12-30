@@ -17,80 +17,98 @@ const localKey = 'vnhotel-experience-token'
 export function Experience() {
   const [params] = useSearchParams()
   const booking = Number(params.get('booking')) || undefined
+  return (
+    <div className="wrap section checkout">
+      <h1>Trải nghiệm chuyển khoản QR</h1>
+      <ExperiencePanel key={booking || 'standalone'} booking={booking} />
+    </div>
+  )
+}
+export function ExperiencePanel({ booking, initialMethod = 'BIDV', embedded = false }) {
   const config = useData(path + '/config')
   const [token, setToken] = useState(() => localStorage.getItem(localKey) || '')
   const [row, setRow] = useState(null)
-  const [choice, setChoice] = useState('BIDV')
+  const [choice, setChoice] = useState(initialMethod)
   const [consent, setConsent] = useState(false)
   async function refresh() {
     setRow(await call(path + '/status', { token }))
   }
   return (
-    <div className="wrap section checkout">
-      <h1>Trải nghiệm chuyển khoản QR</h1>
-      <div className="panel stack">
-        <p className="demo-warning">
-          <strong>Đồ án sinh viên — không phải dịch vụ lưu trú thật.</strong> Khoản 5.000 ₫ là tiền
-          chuyển khoản trải nghiệm tự nguyện, không phải giá phòng. Chủ tài khoản sẽ đối soát và hoàn lại
-          thủ công. Không có dịch vụ tự động hoàn tiền.
-        </p>
-        <p>
-          Đơn đặt phòng mô phỏng và doanh thu mô phỏng không bị thay đổi bởi khoản này. Bạn có thể trải
-          nghiệm đặt phòng mà không chuyển tiền.
-        </p>
-        {booking && <Link to={'/my-bookings/' + booking}>Quay lại đơn đặt phòng mô phỏng</Link>}
-        <Load data={config}>
-          {(c) => (
-            <>
-              {!c.enabled && <p>Chức năng chuyển khoản hiện đang tắt. Không chuyển tiền.</p>}
-              {!row && token && <Action go={refresh}>Kiểm tra lượt trải nghiệm đã tạo</Action>}
-              {!row && c.enabled && (
-                <>
-                  <label>
-                    Phương thức chuyển khoản
-                    <select
-                      value={choice}
-                      onChange={(e) => setChoice(e.target.value)}
-                      disabled={Boolean(token)}
-                    >
-                      {Object.entries(channel).map(([k, v]) => (
-                        <option key={k} value={k}>
-                          {v}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="line">
-                    <input
-                      type="checkbox"
-                      checked={consent}
-                      onChange={(e) => setConsent(e.target.checked)}
-                    />{' '}
-                    Tôi hiểu đây là chuyển tiền thật 5.000 ₫ vào tài khoản cá nhân, được đối soát và hoàn
-                    thủ công; không đặt phòng thật.
-                  </label>
-                  {!token && (
-                    <Action
-                      disabled={!consent}
-                      go={async () => {
-                        const t = newToken()
-                        const result = await call(path + '/create', {
-                          method: choice,
-                          token: t,
-                          consent: true,
-                          ...(booking ? { bookingId: booking } : {}),
-                        })
-                        localStorage.setItem(localKey, t)
-                        setToken(t)
-                        setRow(result)
-                      }}
-                    >
-                      Tạo lượt trải nghiệm 5.000 ₫
-                    </Action>
-                  )}
-                </>
-              )}
-              {row && (
+    <div className="panel stack">
+      {embedded && <h2>Chuyển khoản trải nghiệm thật · 5.000 ₫</h2>}
+      <p className="demo-warning">
+        <strong>Đồ án sinh viên — không phải dịch vụ lưu trú thật.</strong> Khoản 5.000 ₫ là tiền chuyển
+        khoản trải nghiệm tự nguyện, không phải giá phòng. Chủ tài khoản sẽ đối soát và hoàn lại thủ
+        công. Không có dịch vụ tự động hoàn tiền.
+      </p>
+      <p>
+        Đơn đặt phòng mô phỏng và doanh thu mô phỏng không bị thay đổi bởi khoản này. Bạn có thể trải
+        nghiệm đặt phòng mà không chuyển tiền.
+      </p>
+      {booking && !embedded && (
+        <Link to={'/my-bookings/' + booking}>Quay lại đơn đặt phòng mô phỏng</Link>
+      )}
+      <Load data={config}>
+        {(c) => (
+          <>
+            {!c.enabled && <p>Chức năng chuyển khoản hiện đang tắt. Không chuyển tiền.</p>}
+            {!row && token && <Action go={refresh}>Kiểm tra lượt trải nghiệm đã tạo</Action>}
+            {!row && !token && c.enabled && (
+              <>
+                <label>
+                  Phương thức chuyển khoản
+                  <select
+                    value={choice}
+                    onChange={(e) => setChoice(e.target.value)}
+                    disabled={Boolean(token)}
+                  >
+                    {Object.entries(channel).map(([k, v]) => (
+                      <option key={k} value={k}>
+                        {v}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="line">
+                  <input
+                    type="checkbox"
+                    checked={consent}
+                    onChange={(e) => setConsent(e.target.checked)}
+                  />{' '}
+                  Tôi hiểu đây là chuyển tiền thật 5.000 ₫ vào tài khoản cá nhân, được đối soát và hoàn
+                  thủ công; không đặt phòng thật.
+                </label>
+                {!token && (
+                  <Action
+                    disabled={!consent}
+                    go={async () => {
+                      const t = newToken()
+                      const result = await call(path + '/create', {
+                        method: choice,
+                        token: t,
+                        consent: true,
+                        ...(booking ? { bookingId: booking } : {}),
+                      })
+                      localStorage.setItem(localKey, t)
+                      setToken(t)
+                      setRow(result)
+                    }}
+                  >
+                    Hiển thị QR nhận tiền thật · 5.000 ₫
+                  </Action>
+                )}
+              </>
+            )}
+            {row && booking && Number(row.booking_id) !== booking ? (
+              <>
+                <p>
+                  Bạn đã có lượt trải nghiệm khác trên trình duyệt này. QR của lượt đó không được hiển
+                  thị cho đơn hiện tại.
+                </p>
+                <Link to="/experience">Xem và xử lý lượt trải nghiệm trước</Link>
+              </>
+            ) : (
+              row && (
                 <>
                   <h2>{row.code}</h2>
                   <p className="pill">{labels[row.status]}</p>
@@ -98,7 +116,10 @@ export function Experience() {
                     Phương thức <b>{channel[row.method]}</b>
                   </div>
                   <div className="line">
-                    Số tiền thử nghiệm <b>5.000 ₫</b>
+                    Người nhận <b>THÂN NGỌC HẢI</b>
+                  </div>
+                  <div className="line">
+                    Số tiền chuyển thật <b>5.000 ₫</b>
                   </div>
                   {row.status === 'CREATED' && c.enabled && (
                     <>
@@ -155,11 +176,11 @@ export function Experience() {
                     </small>
                   </p>
                 </>
-              )}
-            </>
-          )}
-        </Load>
-      </div>
+              )
+            )}
+          </>
+        )}
+      </Load>
     </div>
   )
 }
