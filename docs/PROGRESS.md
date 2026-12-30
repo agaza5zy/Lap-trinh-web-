@@ -1,0 +1,72 @@
+# VNHotel 3.1
+Kế hoạch theo Phụ lục I. Nghiệm thu riêng từng nhóm bằng lint, Vitest + Supertest trên SQL Server riêng, build và kiểm tra dữ liệu. Cuối cùng chạy Playwright.
+1. Workspace, cấu hình, health, migration và seed lặp.
+2. Phiên, OTP, tài khoản và Google.
+3. Tìm phòng, lịch giá, giữ phòng, kiểm thử cạnh tranh.
+4. Thanh toán mô phỏng, hủy, hoàn, outbox.
+5. Quầy, lưu trú và dọn phòng.
+6. Quản trị, cấu hình, đối soát.
+7. Voucher, thay đổi, đánh giá, ca, báo cáo và nội bộ.
+8. E2E, tải, bảo mật, CI, bàn giao.
+Apple: chưa cấu hình, không nghiệm thu live.
+
+GĐ 1 PASS ESLint, 2 test, build. Migration 001 và seed x2 trên cả hai DB SQL Express. Docker chưa cài.
+
+GĐ 2 PASS lint, 4 test và build sau sửa trùng tài khoản. Google live SKIPPED_MISSING_CREDENTIALS. Chưa kiểm đủ các nhánh OAuth.
+
+GĐ 3 PASS lint, 6 test, build. SQL Express song song 201 và 409, idempotency, IDOR, hết hạn. Kiểm thử đang tập trung API, UI tích hợp trước E2E.
+
+GĐ 4 PASS lint, 8 test, build. Ba kênh, lặp IPN nội bộ, ký sai, tiền muộn khi còn phòng, duyệt hoàn và mốc hủy. Chưa kiểm hết ngoại lệ.
+
+GĐ 5 PASS lint, 9 test và build. Quầy tạo đơn, nhận, dịch vụ, thu tiền, trả, kiểm phòng bẩn và dọn. Chỉ lưu xác nhận giấy tờ mô phỏng.
+
+GĐ 6 PASS lint, 10 test và build. Kiểm quyền, khóa, giá và danh sách phòng, thanh toán. Phần ảnh và UI được tích hợp sau.
+
+GĐ 7 PASS lint, 12 test, build. Gồm đổi lịch, voucher, báo cáo, Excel, ca, phân phòng. Chưa nghiệm thu toàn bộ P1.
+
+## Giai đoạn 8 và trạng thái bàn giao
+
+Bản local đã chạy trên Windows qua SQL Server 2022 Express. Có các trang riêng cho 4 vai trò. Playwright dùng bản Vite build và máy chủ Express thật. Có workflow CI và phát hành thủ công, cấu hình Vercel, hướng dẫn Azure, OpenAPI, kiểm thử backup/restore và tải. Ảnh kiểm tra giao diện được lưu trong docs. Xem TESTS.md để biết chính xác các ca đã chạy.
+
+
+## Bản cập nhật 007
+
+- SQL Server lưu lịch sử nguồn cung phòng từ khi nâng cấp. Dữ liệu ban đầu phản ánh trạng thái tại lúc nâng cấp. Các thay đổi trước mốc này có thể làm báo cáo cũ chênh lệch. Có 292 cột trong DATA.md.
+- Quầy bắt buộc mở ca trước khi thu. Tra cứu theo ca, tìm đơn trên tất cả các trang trong phạm vi quyền, xem sổ thu của ca. Khi chuyển phòng nhân viên, hệ thống hoàn tác toàn bộ nếu đích đã đầy.
+- Admin chỉnh tên khách sạn, phương thức mô phỏng và chính sách nhận sớm, trả muộn. Đơn lưu phiên bản chính sách. Web giữ 15 phút, thu mô phỏng 100%, thuế bằng 0 theo phạm vi đồ án.
+- Có đối soát định kỳ và theo yêu cầu. Cảnh báo nội bộ hỗ trợ theo dõi giao dịch thiếu sự kiện, thu dư, yêu cầu hoàn và lỗi thư. Có thể thử gửi lại và đánh dấu xử lý khi nguyên nhân đã hết.
+- Có xác thực lại cho thao tác nhạy cảm, xuất dữ liệu cá nhân JSON, theo dõi yêu cầu riêng tư và ghi lần đăng nhập sai theo tài khoản trong SQL. Đã tách câu truy vấn sang repositories. OpenAPI mô tả 105 thao tác trên 93 đường dẫn, một số phản hồi vẫn dùng kiểu đối tượng tổng quát.
+- Lịch chọn ngày tiếng Việt trên thanh tìm kiếm. Số phòng khả dụng từng ngày trong cả tháng được tính trong một truy vấn. Khi đặt, hệ thống vẫn kiểm tra lại cùng một phòng trống suốt kỳ ở.
+- Đã chạy lint, 29 kiểm thử API và nghiệp vụ, build và 4 kịch bản trên Edge. Xem TESTS.md để phân biệt bằng chứng từng lượt.
+
+## Giới hạn nghiệm thu
+
+Google dùng thử với token ký trong kiểm thử. Đăng nhập Google thật, SMTP và Azure Blob cần cấu hình riêng. Apple và VNPAY sandbox là tùy chọn chưa tích hợp. Giao dịch hủy ở cổng mô phỏng lưu FAILED. Chênh lệch tăng khi đổi lịch được mô phỏng trong giao dịch đổi lịch.
+
+Chưa chạy Docker, CI GitHub, Azure hoặc Vercel. Cần thay host mẫu khi triển khai. Chưa có đánh giá bảo mật độc lập hoặc bằng chứng cho từng biến thể của toàn bộ TC. Bản này chỉ dành cho đồ án.
+
+## Nâng cấp trải nghiệm 3.2
+
+- Mở rộng UI khách hàng với hình ảnh minh họa AI, danh mục dịch vụ lấy từ API, tóm tắt giá, stepper, thanh toán QR/MoMo/VNPAY bằng mã thử; phiếu đặt phòng in PDF và bản đồ theo tầng.
+- Thêm migration 008 chỉ bổ sung dịch vụ vào DB đã seed; giữ nguyên checksum 001–007. Seed mới có thêm ba dịch vụ.
+- Outbox kiểm tra mỗi phút, mẫu email dễ đọc, tương thích payload cũ. Hướng dẫn đúng chế độ nhận OTP SMTP hoặc console.
+- Review hiển thị điểm trung bình trên danh sách hiện có và trạng thái đã gửi. Google OIDC đã có từ 3.1, cần thông tin OAuth; Apple tiếp tục tắt.
+- Lint, build, OpenAPI, kiểm thử thông báo Node đều PASS trên môi trường xây dựng. Kiểm thử SQL Server thật, tất cả kịch bản Playwright với API thật và kiểm thử tải: SKIPPED_MISSING_CREDENTIALS (không có DB Windows của chủ dự án). SMTP và OAuth trực tiếp: SKIPPED_MISSING_CREDENTIALS. Azure/Vercel chưa phát hành.
+- Kiểm tra lại tại máy chủ dự án theo docs/UPGRADE_3.2.md, không xóa dữ liệu để thử nghiệm.
+- Chromium headless với API mock: PASS trang chủ/ảnh/dịch vụ, thanh toán ba kênh, trạng thái thành công/thất bại ở 1280px và 390px. Không xác nhận việc ghi dữ liệu SQL thật. Hướng dẫn cài mới và script cập nhật bảo toàn .env được đóng gói.
+- Vitest chọn lọc: PASS hai test độc lập reject real mode và policy boundaries; hai test tích hợp tương ứng được bỏ qua vì không có SQL.
+
+## 3.3 · Giao diện PMS nghiệp vụ
+
+- Admin: sidebar phân nhóm, báo cáo tổng quan và biểu đồ, trạng thái trực quan, tìm kiếm/làm mới danh sách. Không thay đổi các quyền quản trị.
+- Desk: bảng đơn có bộ lọc trạng thái qua API, tìm kiếm và phân trang; lịch lễ tân và quản lý ca hiển thị số liệu từ server.
+- Clean: lọc theo tầng, tình trạng phòng và vệ sinh, hiển thị màu, làm mới và thao tác phù hợp với phân công.
+- Cả ba vai trò có menu thu gọn trên màn hình nhỏ. Giao diện khách hàng 3.2 giữ nguyên.
+- API GET /bookings nhận status tùy chọn qua Zod, SQL tham số hóa và áp dụng trước khi phân trang/đếm, giữ kiểm tra quyền sở hữu. Không có migration hay dependency mới.
+- PASS: ESLint, Vite build, OpenAPI 105 operations, 2 test email, 3 test Vitest độc lập, UI mock 9/9 (3 vai trò × 3 kích thước); UI khách hàng mock 2/2. SQL Server và API thật, toàn bộ E2E, SMTP/Google live: chưa chạy do không có môi trường/credentials của chủ dự án. Chưa triển khai Azure/Vercel. Thanh toán mock, không nhận tiền thật.
+
+## 3.4 · Gọn giao diện, chuẩn bị GitHub
+
+- Bỏ thanh thông báo đầu trang; thay bằng ghi chú trải nghiệm dưới bộ tìm phòng và chân trang. Giữ cảnh báo rõ tại thanh toán và phiếu, không đưa QR cá nhân vào dự án.
+- Không đổi API, database, migration, dependency hoặc chế độ thanh toán. Đóng gói toàn bộ nguồn, không chứa .env/node_modules/dist, tài liệu GitHub và script cập nhật 3.3.
+- PASS lint, build, UI mock khách 2/2 và PMS 9/9. Chưa chạy lại SQL/E2E thực, chưa triển khai Azure/Vercel hoặc QR thật.
