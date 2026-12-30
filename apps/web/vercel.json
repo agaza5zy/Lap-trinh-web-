@@ -5,7 +5,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://replace-vnhotel-api.azurewebsites.net/api/:path*"
+      "destination": "https://vnhotel-dalat-api-2026.azurewebsites.net/api/:path*"
     },
     {
       "source": "/((?!api/|assets/|photos/|rooms/.*\\.svg$|valley\\.svg$).*)",
