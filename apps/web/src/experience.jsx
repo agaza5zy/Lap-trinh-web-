@@ -41,13 +41,10 @@ export function ExperiencePanel({ booking, initialMethod = 'BIDV', embedded = fa
         khoản trải nghiệm tự nguyện, không phải giá phòng. Chủ tài khoản sẽ đối soát và hoàn lại thủ
         công. Không có dịch vụ tự động hoàn tiền.
       </p>
-      <p>
-        Đơn đặt phòng mô phỏng và doanh thu mô phỏng không bị thay đổi bởi khoản này. Bạn có thể trải
-        nghiệm đặt phòng mà không chuyển tiền.
-      </p>
-      {booking && !embedded && (
-        <Link to={'/my-bookings/' + booking}>Quay lại đơn đặt phòng mô phỏng</Link>
+      {!embedded && (
+        <p>Bạn có thể bỏ qua khoản chuyển này; không cần chuyển tiền để trải nghiệm website.</p>
       )}
+      {booking && !embedded && <Link to={'/my-bookings/' + booking}>Quay lại thông tin đơn</Link>}
       <Load data={config}>
         {(c) => (
           <>

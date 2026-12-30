@@ -306,14 +306,15 @@ function Bill({ v }) {
       )}
       <hr />
       <h3 className="line">
-        Tổng cộng <span>{money(v.total)}</span>
+        Tổng giá phòng tham khảo <span>{money(v.total)}</span>
       </h3>
       <small>
         Đã gồm thuế và phí · Nhận {v.policy.checkIn}h, trả {v.policy.checkOut}h
       </small>
       <p>
-        Hoàn 100% khi hủy trước ít nhất {v.policy.full} giờ, 50% từ {v.policy.half} giờ đến dưới{' '}
-        {v.policy.full} giờ. Hủy muộn hơn không hoàn.
+        Chính sách giá phòng minh họa, không áp dụng khoản QR 5.000 ₫: hoàn 100% khi hủy trước ít nhất{' '}
+        {v.policy.full} giờ, 50% từ {v.policy.half} giờ đến dưới {v.policy.full} giờ. Hủy muộn hơn không
+        hoàn.
       </p>
     </>
   )
@@ -523,7 +524,7 @@ export function Booking() {
                 <Bill v={v} />
                 <strong>
                   {web
-                    ? 'Thanh toán mô phỏng 100% trong 15 phút'
+                    ? 'Chỉ chuyển 5.000 ₫ nếu tự nguyện trải nghiệm QR; giá phòng chỉ để tham khảo'
                     : 'Thu đủ tại quầy trước khi trả phòng'}
                 </strong>
               </div>
@@ -540,14 +541,15 @@ export function Policy({ page }) {
     <div className="wrap narrow section">
       <h1>{{ terms: 'Điều khoản', privacy: 'Quyền riêng tư', policy: 'Chính sách lưu trú' }[page]}</h1>
       <p>
-        VNHotel là đồ án học tập tại Đà Lạt. Chỉ dùng thông tin thử nghiệm, không chuyển tiền hoặc nhập
-        giấy tờ thật. Người đứng tên phải đủ 18 tuổi.
+        VNHotel là đồ án học tập tại Đà Lạt, không cung cấp lưu trú thật. Chỉ dùng dữ liệu thử nghiệm,
+        không nhập giấy tờ thật. Khoản chuyển QR tự nguyện 5.000 ₫ được đối soát và hoàn thủ công, không
+        phải tiền phòng. Người tham gia phải đủ 18 tuổi.
       </p>
       {page === 'privacy' ? (
         <p>
-          Hệ thống lưu thông tin liên hệ, phiên, lịch sử đơn và giao dịch giả lập để vận hành bản demo.
-          Bạn có thể sửa hồ sơ hoặc yêu cầu xuất, ẩn danh qua trang cá nhân. Lịch sử tài chính được giữ
-          để đối soát.
+          Hệ thống lưu thông tin liên hệ, phiên, lịch sử đơn, giao dịch minh họa và mã/trạng thái chuyển
+          khoản QR tự nguyện để đối soát. Bạn có thể sửa hồ sơ hoặc yêu cầu xuất, ẩn danh qua trang cá
+          nhân. Lịch sử tài chính được giữ để đối soát.
         </p>
       ) : (
         <Load data={data}>
@@ -556,13 +558,14 @@ export function Policy({ page }) {
               <>
                 <p>
                   Mỗi đơn một phòng từ 1 đến 30 đêm. Nhận từ {v.policy.checkIn}h, trả trước{' '}
-                  {v.policy.checkOut}h, theo giờ Việt Nam. Đơn trực tuyến cần thanh toán mô phỏng đủ
-                  trong 15 phút.
+                  {v.policy.checkOut}h, theo giờ Việt Nam. Đơn trực tuyến giữ phòng tạm thời trong 15
+                  phút; khoản chuyển QR tự nguyện không xác nhận lưu trú.
                 </p>
                 <p>
-                  Hủy trước giờ nhận ít nhất {v.policy.full} giờ được hoàn 100%, từ {v.policy.half} đến
-                  dưới {v.policy.full} giờ hoàn 50%. Hủy sau mốc này hoặc không đến trước{' '}
-                  {v.policy.noShow}h hôm sau sẽ không được hoàn. Khách sạn hủy sẽ hoàn đủ sau phê duyệt.
+                  Chính sách minh họa giá phòng (không áp dụng cho khoản QR 5.000 ₫): hủy trước giờ nhận
+                  ít nhất {v.policy.full} giờ được hoàn 100%, từ {v.policy.half} đến dưới {v.policy.full}{' '}
+                  giờ hoàn 50%. Hủy sau mốc này hoặc không đến trước {v.policy.noShow}h hôm sau sẽ không
+                  được hoàn. Khách sạn hủy sẽ hoàn đủ sau phê duyệt.
                 </p>
               </>
             )

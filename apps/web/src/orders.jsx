@@ -113,6 +113,64 @@ function PaymentMethod({ method, children }) {
   )
 }
 export function Payment() {
+  const { user } = useSession()
+  const [params] = useSearchParams()
+  // Preserve legacy staff operations, but customer checkout never creates or displays mock payments.
+  if (user.role !== 'CUSTOMER' && params.has('id')) return <StaffPayment />
+  return <CustomerQRPayment key={params.toString()} />
+}
+function CustomerQRPayment() {
+  const [params] = useSearchParams()
+  const legacyId = Number(params.get('id'))
+  const bookingId = Number(params.get('booking'))
+  const validId = (n) => Number.isSafeInteger(n) && n > 0
+  const legacy = validId(legacyId)
+  const data = useData(
+    legacy ? '/payments/' + legacyId : validId(bookingId) ? '/bookings/' + bookingId : null,
+  )
+  return (
+    <div className="wrap section checkout">
+      <ol className="checkout-steps">
+        <li>1. Thông tin khách</li>
+        <li>2. Chọn thanh toán</li>
+        <li aria-current="step">3. Xác nhận giao dịch</li>
+      </ol>
+      <h1>Chuyển khoản QR</h1>
+      {legacy || validId(bookingId) ? (
+        <Load data={data}>
+          {(b) => {
+            const booking = Number(legacy ? b.bookingId : b.id)
+            if (!validId(booking)) return <Empty>Không tìm thấy đơn.</Empty>
+            return (
+              <div className="split payment-layout">
+                <section className="panel payment-main stack">
+                  <ExperiencePanel
+                    key={booking}
+                    booking={booking}
+                    initialMethod={legacy && b.method === 'MOMO' ? 'MOMO' : 'BIDV'}
+                    embedded
+                  />
+                  <Link to={'/my-bookings/' + booking}>← Quay lại chi tiết đơn</Link>
+                </section>
+                <aside className="panel stickyBox payment-summary">
+                  <small>Mã đơn tham chiếu</small>
+                  <h3>{b.code}</h3>
+                  <small>Khoản chuyển tự nguyện</small>
+                  <div className="payment-amount">5.000 ₫</div>
+                  <p>Chỉ chuyển một lần. Chủ tài khoản đối soát và hoàn tiền thủ công.</p>
+                  <p className="demo-warning">Đồ án học tập, không cung cấp lưu trú thật.</p>
+                </aside>
+              </div>
+            )
+          }}
+        </Load>
+      ) : (
+        <CTA to="/my-bookings">Chọn đơn của tôi</CTA>
+      )}
+    </div>
+  )
+}
+function StaffPayment() {
   const [params] = useSearchParams()
   const id = params.get('id'),
     path = '/payments/' + Number(id)
@@ -131,19 +189,10 @@ export function Payment() {
           const pending = p.status === 'PENDING',
             success = p.status === 'SUCCEEDED'
           const channel = paymentChannels[p.method]
-          const hasExperience = ['BANK_QR', 'MOMO'].includes(p.method) && Number(p.bookingId) > 0
           return (
             <div className="split payment-layout">
               <section className="panel payment-main stack">
                 <PaymentMethod method={p.method} />
-                {hasExperience && (
-                  <ExperiencePanel
-                    key={p.bookingId + ':' + p.method}
-                    booking={Number(p.bookingId)}
-                    initialMethod={p.method === 'MOMO' ? 'MOMO' : 'BIDV'}
-                    embedded
-                  />
-                )}
                 {pending ? (
                   <>
                     <div className="payment-title">
@@ -156,8 +205,6 @@ export function Payment() {
                     </div>
                     <p className="demo-warning">
                       <ShieldCheck size={19} /> Phần mô phỏng này không cần chuyển tiền.
-                      {hasExperience &&
-                        ' Khoản trải nghiệm thật 5.000 ₫ ở trên là tùy chọn, không phải giá phòng.'}
                     </p>
                     {p.method === 'VNPAY' && (
                       <label>
@@ -170,7 +217,7 @@ export function Payment() {
                         </select>
                       </label>
                     )}
-                    {p.qr && !hasExperience && (
+                    {p.qr && (
                       <div className="payment-qr">
                         <img
                           className="qr"
@@ -180,7 +227,7 @@ export function Payment() {
                         <span>DEMO · KHÔNG CÓ GIÁ TRỊ THANH TOÁN</span>
                       </div>
                     )}
-                    {!hasExperience && (
+                    {
                       <div className="payment-instructions">
                         <h3>
                           {p.method === 'BANK_QR'
@@ -200,7 +247,7 @@ export function Payment() {
                           Không có số tài khoản thật. Mã QR chỉ chứa mã tham chiếu thử nghiệm.
                         </small>
                       </div>
-                    )}
+                    }
                     <Action
                       disabled={processing || (p.method === 'VNPAY' && !bank)}
                       go={async () => {
@@ -295,7 +342,6 @@ export function Payment() {
                 <p className="reference">{p.reference}</p>
                 <p className="demo-warning">
                   Giá phòng chỉ dùng để mô phỏng, không phải số tiền chuyển thật.
-                  {hasExperience && ' Nếu tự nguyện trải nghiệm QR, chỉ chuyển 5.000 ₫ ở mục riêng.'}
                 </p>
               </aside>
             </div>
@@ -310,6 +356,9 @@ function Cancel({ url, staff }) {
   return (
     <div className="panel">
       <h3>Hủy đặt phòng</h3>
+      {!staff && (
+        <small>Hủy đơn đồ án không hoàn khoản QR. Khoản 5.000 ₫ được chủ tài khoản hoàn riêng.</small>
+      )}
       <div className="filters">
         {(staff ? [false, true] : [false]).map((hotel) => (
           <Action
@@ -527,7 +576,7 @@ export function Order() {
               <div>
                 <div className="panel">
                   <span className="eyebrow">VNHOTEL · ĐÀ LẠT</span>
-                  <h3>Phiếu xác nhận đặt phòng · Mô phỏng</h3>
+                  <h3>{staff ? 'Phiếu xác nhận đặt phòng · Mô phỏng' : 'Thông tin đơn đồ án'}</h3>
                   <h2>{b.code}</h2>
                   <span className="pill">{vn(b.status)}</span>
                   <h3>
@@ -558,22 +607,28 @@ export function Order() {
                     </div>
                   ))}
                   <h3 className="line">
-                    Tổng tiền <span>{money(b.total)}</span>
+                    {staff ? 'Tổng tiền' : 'Giá phòng tham khảo (không thu)'}{' '}
+                    <span>{money(b.total)}</span>
                   </h3>
-                  <div className="line">
-                    Đã thanh toán <b>{money(b.paid)}</b>
-                  </div>
-                  {(confirmed || staying) && <p>Còn thiếu {money(b.total - b.paid)}</p>}
-                  {b.payments.map((p) => (
-                    <p key={p.id}>
-                      #{p.id} · {vn(p.method)} · {money(p.amount)} · {vn(p.status)} · {time(p.paid_at)}
-                    </p>
-                  ))}
-                  {b.refunds.map((f) => (
-                    <p key={f.id}>
-                      Hoàn #{f.id} · {money(f.amount)} · {vn(f.status)}
-                    </p>
-                  ))}
+                  {staff && (
+                    <>
+                      <div className="line">
+                        Đã thanh toán <b>{money(b.paid)}</b>
+                      </div>
+                      {(confirmed || staying) && <p>Còn thiếu {money(b.total - b.paid)}</p>}
+                      {b.payments.map((p) => (
+                        <p key={p.id}>
+                          #{p.id} · {vn(p.method)} · {money(p.amount)} · {vn(p.status)} ·{' '}
+                          {time(p.paid_at)}
+                        </p>
+                      ))}
+                      {b.refunds.map((f) => (
+                        <p key={f.id}>
+                          Hoàn #{f.id} · {money(f.amount)} · {vn(f.status)}
+                        </p>
+                      ))}
+                    </>
+                  )}
                   <button className="light" onClick={() => window.print()}>
                     In phiếu / lưu PDF
                   </button>
@@ -590,15 +645,19 @@ export function Order() {
               </div>
               <aside>
                 {!staff && (
-                  <div className="panel">
-                    <h3>Trải nghiệm QR tùy chọn</h3>
+                  <div className="panel stack">
+                    <h3>Chuyển khoản QR</h3>
                     <p>
-                      Chuyển khoản 5.000 ₫ thật, hoàn thủ công. Không thay thế thanh toán phòng mô phỏng.
+                      Trải nghiệm tự nguyện 5.000 ₫ qua BIDV hoặc MoMo; được đối soát và hoàn thủ công.
                     </p>
-                    <CTA to={'/experience?booking=' + b.id}>Trải nghiệm QR</CTA>
+                    <CTA to={'/payment/result?booking=' + b.id}>Chuyển khoản / kiểm tra trạng thái</CTA>
+                    <small>
+                      Đơn đồ án giữ phòng tạm thời rồi có thể hết hạn. Khoản chuyển 5.000 ₫ được theo dõi
+                      riêng, không xác nhận lưu trú.
+                    </small>
                   </div>
                 )}
-                {held && (
+                {staff && held && (
                   <div className="panel stack">
                     <h3>Chọn phương thức thanh toán</h3>
                     <p>Đơn được giữ tạm thời. Chọn một kênh thử nghiệm để tiếp tục.</p>

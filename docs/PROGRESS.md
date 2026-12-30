@@ -81,3 +81,8 @@ Chưa chạy Docker, CI GitHub, Azure hoặc Vercel. Cần thay host mẫu khi t
 - Chỉ hiển thị QR thật sau đồng ý; 5.000 ₫ tách khỏi giá phòng mô phỏng, không xác nhận hoặc hoàn tiền tự động. VNPAY giữ mock.
 - Giữ token cũ trong trình duyệt; không hiển thị lượt gắn với đơn khác ở đơn hiện tại. Có thể quay lại /experience để xử lý lượt cũ.
 - PASS: lint, build, 5 kiểm thử UI Chromium với API mock, 3 kiểm thử API experience với DB mock. SKIPPED_MISSING_CREDENTIALS: SQL thật, live OAuth, cloud deployment, chuyển tiền thực; không thay đổi backend.
+
+## 2026-12-30 – Bỏ luồng thanh toán giả lập ở giao diện khách
+- Luồng trực tiếp từ đơn sang QR BIDV/MoMo 5.000 ₫; bỏ tạo payment mock, nút mô phỏng và giá phòng ở checkout khách. Liên kết cũ vẫn tương thích; không đổi API, SQL, QR hoặc quyền truy cập.
+- Giữ nghiệp vụ mô phỏng nội bộ và cơ chế hết hạn đơn; đối soát chuyển khoản độc lập, không giả xác nhận giao dịch hay xác nhận lưu trú.
+- PASS lint, build, 9 kiểm thử UI với API mock, 3 kiểm thử API experience với DB mock. Đã cập nhật bài kiểm thử E2E đặt phòng/hủy đơn theo giao diện mới; chưa chạy E2E SQL thực, deploy cloud, chuyển khoản thật (SKIPPED_MISSING_CREDENTIALS).
