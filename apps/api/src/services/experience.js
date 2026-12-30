@@ -17,7 +17,7 @@ const admin = ['ADMIN']
 const state = async (run = q) => (await run(sql.settings))[0]
 const getRecord = async (run, key) => {
   const [row] = await run(sql.byToken, { hash: hash(key) })
-  check(row, 404, 'NOT_FOUND', 'KhÃ´ng tÃ¬m tháº¥y lÆ°á»£t tráº£i nghiá»‡m')
+  check(row, 404, 'NOT_FOUND', 'Không tìm thấy lượt trải nghiệm')
   return row
 }
 export function experience(api) {
@@ -31,7 +31,7 @@ export function experience(api) {
     rateLimit({
       limit: 10,
       windowMs: 600000,
-      handler: () => check(false, 429, 'RATE_LIMITED', 'Vui lÃ²ng thá»­ láº¡i sau'),
+      handler: () => check(false, 429, 'RATE_LIMITED', 'Vui lòng thử lại sau'),
     }),
   )
   endpoint(
@@ -48,20 +48,20 @@ export function experience(api) {
     async (r, d) =>
       transaction(async (run) => {
         const s = await state(run)
-        check(s?.enabled && s.bidv && s.momo, 409, 'DISABLED', 'Tráº£i nghiá»‡m chuyá»ƒn khoáº£n chÆ°a Ä‘Æ°á»£c báº­t')
+        check(s?.enabled && s.bidv && s.momo, 409, 'DISABLED', 'Trải nghiệm chuyển khoản chưa được bật')
         const [old] = await run(sql.byToken, { hash: hash(d.token) })
         if (old) {
           check(old.method === d.method && (old.booking_id ?? null) === (d.bookingId ?? null))
           return old
         }
         if (d.bookingId) {
-          check(r.user, 401, 'UNAUTHENTICATED', 'Vui lÃ²ng Ä‘Äƒng nháº­p')
+          check(r.user, 401, 'UNAUTHENTICATED', 'Vui lòng đăng nhập')
           const [b] = await run(sql.booking, { id: d.bookingId })
           check(
             b && (r.user.role === 'ADMIN' || b.user_id === r.user.id),
             403,
             'FORBIDDEN',
-            'KhÃ´ng cÃ³ quyá»n truy cáº­p Ä‘Æ¡n',
+            'Không có quyền truy cập đơn',
           )
         }
         await run(sql.insert, {
@@ -86,9 +86,9 @@ export function experience(api) {
   )
   api.get('/experience/qr/:method', async (r, res) => {
     const m = method.parse(r.params.method)
-    check((await state())?.enabled, 404, 'NOT_FOUND', 'Tráº£i nghiá»‡m chÆ°a Ä‘Æ°á»£c báº­t')
+    check((await state())?.enabled, 404, 'NOT_FOUND', 'Trải nghiệm chưa được bật')
     const [image] = await q(sql.image[m])
-    check(image?.image, 404, 'NOT_FOUND', 'ChÆ°a cÃ³ QR')
+    check(image?.image, 404, 'NOT_FOUND', 'Chưa có QR')
     res.type(image.mime).send(Buffer.from(image.image, 'base64'))
   })
   endpoint(api, 'get', '/admin/experience/config', admin, null, () => state())
@@ -101,7 +101,7 @@ export function experience(api) {
     async (r, d) =>
       transaction(async (run) => {
         const s = await state(run)
-        check(!d.enabled || (s.bidv && s.momo), 409, 'NO_QR', 'Cáº§n táº£i Ä‘á»§ hai QR')
+        check(!d.enabled || (s.bidv && s.momo), 409, 'NO_QR', 'Cần tải đủ hai QR')
         await run(sql.toggle, { enabled: Number(d.enabled) })
         await audit(run, r, d.enabled ? 'EXPERIENCE_ENABLE' : 'EXPERIENCE_DISABLE', 'experience')
         return state(run)
@@ -110,7 +110,7 @@ export function experience(api) {
   api.post(
     '/admin/experience/qr/:method',
     (r, _res, next) => {
-      check(r.user?.role === 'ADMIN', 403, 'FORBIDDEN', 'Chá»‰ Admin Ä‘Æ°á»£c táº£i áº£nh QR')
+      check(r.user?.role === 'ADMIN', 403, 'FORBIDDEN', 'Chỉ Admin được tải ảnh QR')
       next()
     },
     express.raw({ type: ['image/png', 'image/jpeg', 'image/webp'], limit: '2mb' }),
@@ -121,7 +121,7 @@ export function experience(api) {
         Buffer.isBuffer(r.body) && r.body.length > 0,
         400,
         'INVALID_IMAGE',
-        'Chá»n áº£nh PNG, JPG hoáº·c WebP nhá» hÆ¡n 2 MB',
+        'Chọn ảnh PNG, JPG hoặc WebP nhỏ hơn 2 MB',
       )
       try {
         const img = sharp(r.body, { limitInputPixels: 12000000, failOn: 'error' })
@@ -129,7 +129,7 @@ export function experience(api) {
         if ('image/' + meta.format !== mime || meta.pages > 1) throw Error()
         await img.stats()
       } catch {
-        check(false, 400, 'INVALID_IMAGE', 'áº¢nh khÃ´ng há»£p lá»‡')
+        check(false, 400, 'INVALID_IMAGE', 'Ảnh không hợp lệ')
       }
       await transaction(async (run) => {
         await run(sql.upload[m], { image: r.body.toString('base64'), mime })
@@ -173,14 +173,14 @@ export function experience(api) {
     async (r, d) =>
       transaction(async (run) => {
         const [row] = await run(sql.byId, { id: r.item })
-        check(row, 404, 'NOT_FOUND', 'KhÃ´ng tÃ¬m tháº¥y lÆ°á»£t tráº£i nghiá»‡m')
+        check(row, 404, 'NOT_FOUND', 'Không tìm thấy lượt trải nghiệm')
         const allowed =
           d.action === 'receive'
             ? ['CREATED', 'REPORTED']
             : d.action === 'refund'
               ? ['RECEIVED']
               : ['CREATED', 'REPORTED']
-        check(allowed.includes(row.status), 409, 'INVALID_STATE', 'Giao dá»‹ch Ä‘Ã£ xá»­ lÃ½ hoáº·c khÃ´ng há»£p lá»‡')
+        check(allowed.includes(row.status), 409, 'INVALID_STATE', 'Giao dịch đã xử lý hoặc không hợp lệ')
         await run(sql.transitions[d.action], {
           id: r.item,
           actor: r.user.id,
