@@ -106,3 +106,6 @@ Playwright chạy bản build trên localhost 5174 và API 4001. Bộ test có k
 ## Bản 3.4 · Giao diện gọn, chuẩn bị đưa lên GitHub
 
 Bỏ thanh thông báo đầu trang; giữ ghi chú trải nghiệm dưới tìm phòng và chân trang, giữ cảnh báo tại thanh toán và phiếu. Không thay đổi backend, database, package dependencies hoặc provider thanh toán. Xem [hướng dẫn cập nhật và GitHub](docs/UPGRADE_3.4.md).
+
+### Trải nghiệm QR 5.000 đồng (tùy chọn, đối soát thủ công)
+Phạm vi mới theo yêu cầu chủ đồ án: chuyển khoản tự nguyện ngoài hệ thống, tách khỏi thanh toán phòng mock và doanh thu PMS. Không có giao dịch thật do website thực thi, không có API ngân hàng. Migration 009 bổ sung bảng riêng; mặc định tắt. Admin tải QR gốc trong /experience-admin (không commit QR), xác minh người nhận bằng app ngân hàng rồi chủ động bật. Người dùng mở /experience, đồng ý, nhận mã, chuyển đúng 5.000 ₫ và báo đã chuyển. Admin kiểm tra sao kê, ghi mã giao dịch nhận và sau khi thực sự hoàn trả thì ghi mã hoàn. Không xác nhận từ ảnh chụp hoặc lời khai. Xem docs/EXPERIENCE_QR.md.

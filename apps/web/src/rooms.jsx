@@ -159,7 +159,7 @@ export function Home({ compact }) {
         {compact && <h1>Tìm phòng</h1>}
         <SearchBar key={qs} />
         <p className="experience-note">
-          Website trải nghiệm đặt phòng, không nhận đặt phòng hoặc thanh toán thật.
+          Website đồ án, không nhận đặt phòng thật. Chuyển khoản trải nghiệm là tùy chọn riêng.
         </p>
         <section className="section">
           <div className="heading">

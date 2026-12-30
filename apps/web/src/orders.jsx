@@ -573,6 +573,15 @@ export function Order() {
                 {(confirmed || (staying && staff)) && <Change b={b} staff={staff} url={url} />}
               </div>
               <aside>
+                {!staff && (
+                  <div className="panel">
+                    <h3>Trải nghiệm QR tùy chọn</h3>
+                    <p>
+                      Chuyển khoản 5.000 ₫ thật, hoàn thủ công. Không thay thế thanh toán phòng mô phỏng.
+                    </p>
+                    <CTA to={'/experience?booking=' + b.id}>Trải nghiệm QR</CTA>
+                  </div>
+                )}
                 {held && (
                   <div className="panel stack">
                     <h3>Chọn phương thức thanh toán</h3>

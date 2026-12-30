@@ -1,4 +1,5 @@
 import * as queriesSQL from './repositories/app.js'
+import { experience } from './services/experience.js'
 import { security } from './services/security.js'
 import { media } from './services/media.js'
 import { extras } from './services/extras.js'
@@ -87,6 +88,7 @@ staff(api)
 admin(api)
 extras(api)
 media(api)
+experience(api)
 api.use(() => check(false, 404, 'NOT_FOUND', 'Không tìm thấy'))
 app.use((err, r, res, _next) => {
   const bad = err instanceof ZodError

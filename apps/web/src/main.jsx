@@ -16,6 +16,7 @@ import { useData, client, Session, call, Brand, Action, CTA } from './lib'
 import { Home, Detail, Booking, Policy } from './rooms'
 import { Auth, Profile } from './auth'
 import { Orders, Order, Payment } from './orders'
+import { Experience, ExperienceAdmin } from './experience'
 import './style.css'
 const Office = lazy(() => import('./office'))
 function App() {
@@ -59,6 +60,11 @@ function App() {
             <NavLink to="/">Trang chủ</NavLink>
             <NavLink to="/rooms">Hạng phòng</NavLink>
             <NavLink to="/policy">Chính sách</NavLink>
+            {user?.role === 'ADMIN' ? (
+              <NavLink to="/experience-admin">Đối soát QR</NavLink>
+            ) : (
+              <NavLink to="/experience">Trải nghiệm QR</NavLink>
+            )}
             {office ? (
               <NavLink to={officePath}>Vận hành</NavLink>
             ) : (
@@ -107,6 +113,11 @@ function App() {
             {['login', 'register', 'verify-email', 'forgot-password', 'reset-password'].map((p) => (
               <Route key={p} path={'/' + p} element={<Auth page={p} key={p} />} />
             ))}
+            <Route path="/experience" element={<Experience />} />
+            <Route
+              path="/experience-admin"
+              element={protect(<ExperienceAdmin />, user?.role === 'ADMIN')}
+            />
             <Route path="/profile" element={protect(<Profile />)} />
             <Route path="/booking" element={protect(<Booking />, user?.role !== 'HOUSEKEEPING')} />
             <Route path="/my-bookings" element={protect(<Orders />, user?.role !== 'HOUSEKEEPING')} />
@@ -148,7 +159,7 @@ function App() {
           <span>Đà Lạt · Việt Nam</span>
           <Link to="/terms">Điều khoản</Link>
           <Link to="/privacy">Quyền riêng tư</Link>
-          <span>Website trải nghiệm · Không cung cấp lưu trú hoặc thu tiền thật</span>
+          <span>Website đồ án · Không cung cấp lưu trú · Chuyển khoản trải nghiệm riêng, tự nguyện</span>
         </div>
       </footer>
     </Session.Provider>

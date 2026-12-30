@@ -70,3 +70,8 @@ Chưa chạy Docker, CI GitHub, Azure hoặc Vercel. Cần thay host mẫu khi t
 - Bỏ thanh thông báo đầu trang; thay bằng ghi chú trải nghiệm dưới bộ tìm phòng và chân trang. Giữ cảnh báo rõ tại thanh toán và phiếu, không đưa QR cá nhân vào dự án.
 - Không đổi API, database, migration, dependency hoặc chế độ thanh toán. Đóng gói toàn bộ nguồn, không chứa .env/node_modules/dist, tài liệu GitHub và script cập nhật 3.3.
 - PASS lint, build, UI mock khách 2/2 và PMS 9/9. Chưa chạy lại SQL/E2E thực, chưa triển khai Azure/Vercel hoặc QR thật.
+
+## 2026-12-30 – Trải nghiệm chuyển khoản 5.000 ₫
+- Tách riêng khoản chuyển tiền ngoài hệ thống với thanh toán phòng mock; migration bổ sung 009 (không sửa migration đã áp dụng); mặc định tắt.
+- Admin upload ảnh QR, bật/tắt riêng, xác nhận/ghi nhận hoàn thủ công và audit; không gửi tiền tự động.
+- Kiểm thử: lint PASS; Vite build PASS; 2 tests tuyến nghiệp vụ với DB mock PASS. SKIPPED_MISSING_CREDENTIALS: SQL Server thực, test tích hợp toàn bộ, Azure/Vercel và giao dịch thật chưa chạy.
