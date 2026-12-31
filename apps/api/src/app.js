@@ -16,6 +16,7 @@ import pino from 'pino'
 import { ZodError } from 'zod'
 import { env } from './config.js'
 import { q } from './repositories/sql.js'
+import { sqlErrorInfo } from './repositories/sql-pool.js'
 import { identify, check, cookie, mac, random, equal, audit } from './services/core.js'
 import { auth } from './services/auth.js'
 export const app = express(),
@@ -35,7 +36,8 @@ api.get('/health/ready', async (_r, res) => {
   try {
     await q(queriesSQL.ready)
     res.json({ ok: true })
-  } catch {
+  } catch (error) {
+    log.warn(sqlErrorInfo(error), 'database readiness failed')
     res.sendStatus(503)
   }
 })

@@ -124,3 +124,7 @@ Phạm vi mới theo yêu cầu chủ đồ án: chuyển khoản tự nguyện 
 - Đơn mới chỉ dùng QR BIDV/MoMo, 5.000 ₫ cố định; tạo một mã chuyển khoản theo đơn, không có QR giả/nút giả lập.
 - Admin xác nhận đúng giao dịch trên ứng dụng ngân hàng và ghi nhận hoàn thủ công. Không tự nhận tiền.
 - Migration 010 chỉ thêm cột và index, giữ nguyên dữ liệu 009, ảnh QR, Google OAuth và cấu hình deploy. Xem docs/QR_BOOKING_DEPLOY.md.
+
+### Azure SQL Serverless: phục hồi kết nối
+
+Backend không giữ Promise kết nối đã thất bại. Lỗi kết nối tạm thời được thử lại một lần sau 2 giây; nếu SQL vẫn đang thức dậy, yêu cầu tiếp theo có thể tạo kết nối mới. Không tự chạy lại câu SQL hoặc giao dịch đã bắt đầu. Kiểm tra `/api/v1/health/ready` và log mã lỗi nếu 503 kéo dài. Giữ nguyên AutoPause; không cần migration hay sửa cấu hình.

@@ -92,3 +92,7 @@ Chưa chạy Docker, CI GitHub, Azure hoặc Vercel. Cần thay host mẫu khi t
 - Admin đối chiếu amount/ref; giao dịch đến muộn không phục hồi đơn hết hạn. Ghi nhận hoàn thủ công riêng.
 - Bỏ mục Trải nghiệm QR và luồng mô phỏng mới; giữ lịch sử. Migration 010 không reset QR, không xóa dữ liệu, không thay Google OAuth.
 - Kiểm thử unit API và Playwright mock API đã chạy; SQL Server local 1433 không kết nối nên bộ tích hợp DB chưa đạt.
+
+## 2026-12-31 – Phục hồi kết nối Azure SQL
+- Loại bỏ việc cache Promise bị reject; dùng chung kết nối đang thiết lập, thử lại có giới hạn với lỗi tạm thời và ghi log mã lỗi không chứa nội dung lỗi. Không retry truy vấn/giao dịch, không thay migration hoặc cấu hình Azure.
+- PASS: 5 kiểm thử mô phỏng pool, lint, build. SKIPPED_MISSING_CREDENTIALS: tích hợp với Azure SQL thật và kiểm tra AutoPause/Resume sau deploy chưa chạy.

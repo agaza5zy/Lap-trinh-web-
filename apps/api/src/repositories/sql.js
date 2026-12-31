@@ -1,9 +1,10 @@
 import { env as e } from '../config.js'
 import { createRequire } from 'node:module'
+import { createPoolManager, sqlErrorInfo } from './sql-pool.js'
 const win = e.DB_WINDOWS === 'true'
 const sql = createRequire(import.meta.url)(win ? 'mssql/msnodesqlv8' : 'mssql')
-function connect(database) {
-  return new sql.ConnectionPool({
+async function connect(database) {
+  const connection = new sql.ConnectionPool({
     server: e.DB_SERVER,
     database,
     pool: { max: 20 },
@@ -23,14 +24,24 @@ function connect(database) {
           password: e.DB_PASSWORD,
           options: { encrypt: true, trustServerCertificate: !e.demo && e.DB_TRUST_CERT === 'true' },
         }),
-  }).connect()
+  })
+  connection.on('error', (error) => {
+    if (!e.VITEST) console.warn('VNHotel SQL pool error', sqlErrorInfo(error))
+  })
+  try {
+    return await connection.connect()
+  } catch (error) {
+    await connection.close().catch(() => {})
+    throw error
+  }
 }
-let pool
-export const db = () => (pool ??= connect(e.DB_NAME))
-export async function close() {
-  if (pool) await (await pool).close()
-  pool = null
-}
+const manager = createPoolManager(() => connect(e.DB_NAME), {
+  report: (info) => {
+    if (!e.VITEST) console.warn('VNHotel SQL connect failed', info)
+  },
+})
+export const db = manager.get
+export const close = manager.close
 export async function create() {
   if (e.demo) return
   const master = await connect('master')
