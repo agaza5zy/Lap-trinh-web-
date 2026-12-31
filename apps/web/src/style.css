@@ -1126,3 +1126,90 @@ dialog.chooseDate {
   font-size: 13px;
   line-height: 1.5;
 }
+
+/* Public hotel policies */
+.policy-page .policy-intro {
+  color: var(--muted);
+  font-size: 1.05rem;
+  margin-bottom: 32px;
+}
+.policy-section {
+  padding: 24px 0;
+  border-top: 1px solid #e1ded2;
+}
+.policy-section h2 {
+  font-size: 1.65rem;
+  margin: 0 0 14px;
+}
+.policy-section p {
+  margin: 12px 0;
+  line-height: 1.7;
+}
+.policy-section ul {
+  list-style: disc;
+  padding-left: 22px;
+  margin: 12px 0;
+  line-height: 1.7;
+}
+.policy-section li + li {
+  margin-top: 8px;
+}
+.policy-section a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.policy-times {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.policy-times > div {
+  border: 1px solid #dedbd1;
+  border-radius: 12px;
+  padding: 18px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  background: #fffdf7;
+}
+.policy-times svg {
+  flex-shrink: 0;
+  color: #977139;
+}
+.policy-times strong {
+  display: block;
+  font-size: 1.25rem;
+}
+.policy-rates {
+  border: 1px solid #dedbd1;
+  border-radius: 12px;
+  overflow: hidden;
+  margin: 18px 0;
+}
+.policy-rates > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  background: #fffdf7;
+  padding: 14px 16px;
+}
+.policy-rates > div + div {
+  border-top: 1px solid #dedbd1;
+}
+.policy-rates dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+.footer-project {
+  font-size: 0.8rem;
+}
+@media (max-width: 480px) {
+  .policy-times {
+    grid-template-columns: 1fr;
+  }
+  .policy-rates > div {
+    padding: 12px;
+  }
+}

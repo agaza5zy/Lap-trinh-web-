@@ -109,7 +109,7 @@ function ServicesShowcase() {
     <section className="section hospitality-services">
       <span className="eyebrow">TRẢI NGHIỆM LƯU TRÚ</span>
       <h2>Dịch vụ tại VNHotel</h2>
-      <p>Dịch vụ mô phỏng được lễ tân ghi nhận trong thời gian lưu trú.</p>
+      <p>Bạn có thể yêu cầu dịch vụ qua lễ tân trong thời gian lưu trú.</p>
       <Load data={data}>
         {({ items }) =>
           items.length ? (
@@ -158,10 +158,6 @@ export function Home({ compact }) {
       <div className={'wrap ' + (compact ? 'section' : 'overlap')}>
         {compact && <h1>Tìm phòng</h1>}
         <SearchBar key={qs} />
-        <p className="experience-note">
-          Website đồ án, không nhận đặt phòng thật. Khoản kiểm thử 5.000 ₫ cho mỗi đơn mới, hoàn thủ
-          công.
-        </p>
         <section className="section">
           <div className="heading">
             <div>
@@ -229,11 +225,6 @@ export function Home({ compact }) {
           </Load>
         </section>
         {!compact && <ServicesShowcase />}
-        {!compact && (
-          <p className="photo-note">
-            Ảnh minh họa bằng AI, không phải hình ảnh khách sạn đang hoạt động.
-          </p>
-        )}
       </div>
     </>
   )
@@ -313,10 +304,10 @@ function Bill({ v }) {
         Đã gồm thuế và phí · Nhận {v.policy.checkIn}h, trả {v.policy.checkOut}h
       </small>
       <p>
-        Chính sách giá phòng minh họa, không áp dụng khoản QR 5.000 ₫: hoàn 100% khi hủy trước ít nhất{' '}
-        {v.policy.full} giờ, 50% từ {v.policy.half} giờ đến dưới {v.policy.full} giờ. Hủy muộn hơn không
-        hoàn.
+        Điều kiện hủy theo giá phòng: hoàn 100% khi hủy trước ít nhất {v.policy.full} giờ, 50% từ{' '}
+        {v.policy.half} giờ đến dưới {v.policy.full} giờ. Hủy muộn hơn không hoàn.
       </p>
+      <small>Điều kiện này tính theo tiền phòng, không áp dụng cho khoản kiểm thử QR.</small>
     </>
   )
 }
@@ -337,7 +328,7 @@ export function Detail() {
               <div>
                 <img className="cover" src={roomPhoto(v.image)} alt={v.name} />
                 <h2>{v.name}</h2>
-                <small>Ảnh phòng minh họa · {v.capacity} khách</small>
+                <small>Sức chứa tối đa {v.capacity} khách</small>
                 <p>{v.description}</p>
                 <div className="filters">
                   {v.amenities.map((x) => (
@@ -536,43 +527,198 @@ export function Booking() {
     </div>
   )
 }
-export function Policy({ page }) {
-  const data = useData('/availability?checkIn=' + day() + '&checkOut=' + day(1) + '&guests=1')
+function PolicySection({ title, children }) {
   return (
-    <div className="wrap narrow section">
-      <h1>{{ terms: 'Điều khoản', privacy: 'Quyền riêng tư', policy: 'Chính sách lưu trú' }[page]}</h1>
-      <p>
-        VNHotel là đồ án học tập tại Đà Lạt, không cung cấp lưu trú thật. Chỉ dùng dữ liệu thử nghiệm,
-        không nhập giấy tờ thật. Khoản kiểm thử QR 5.000 ₫ cho mỗi đơn mới được đối soát và hoàn thủ
-        công, không phải tiền phòng. Người tham gia phải đủ 18 tuổi.
-      </p>
-      {page === 'privacy' ? (
-        <p>
-          Hệ thống lưu thông tin liên hệ, phiên, lịch sử đơn, giao dịch minh họa và mã/trạng thái chuyển
-          khoản QR theo từng đơn để đối soát. Bạn có thể sửa hồ sơ hoặc yêu cầu xuất, ẩn danh qua trang
-          cá nhân. Lịch sử tài chính được giữ để đối soát.
-        </p>
+    <section className="policy-section">
+      <h2>{title}</h2>
+      {children}
+    </section>
+  )
+}
+export function Policy({ page }) {
+  const data = useData(
+    page === 'policy' ? '/availability?checkIn=' + day() + '&checkOut=' + day(1) + '&guests=1' : null,
+  )
+  return (
+    <div className="wrap narrow section policy-page">
+      <h1>
+        {
+          {
+            terms: 'Điều khoản sử dụng',
+            privacy: 'Chính sách quyền riêng tư',
+            policy: 'Chính sách lưu trú',
+          }[page]
+        }
+      </h1>
+      {page === 'policy' ? (
+        <>
+          <p className="policy-intro">
+            Thông tin về thời gian lưu trú, đặt phòng, nhận phòng và điều kiện hủy đơn tại VNHotel.
+          </p>
+          <PolicySection title="Đặt phòng và xác nhận">
+            <ul>
+              <li>
+                Mỗi đơn đặt một phòng, từ 1 đến 30 đêm. Số khách không vượt quá sức chứa của hạng phòng
+                đã chọn.
+              </li>
+              <li>
+                Giá phòng và ưu đãi được tính theo ngày lưu trú, hạng phòng và tình trạng phòng tại thời
+                điểm đặt.
+              </li>
+              <li>
+                Đơn trực tuyến được giữ phòng trong 15 phút. Báo chuyển khoản đúng hạn sẽ gia hạn thời
+                gian chờ đối soát lên 24 giờ. Đơn chưa được xác nhận sẽ hết hiệu lực khi quá hạn.
+              </li>
+              <li>Kiểm tra ngày lưu trú, thông tin liên hệ và tổng giá trước khi xác nhận đơn.</li>
+            </ul>
+          </PolicySection>
+          <Load data={data}>
+            {({ items = [] }) => {
+              const v = items[0]
+              if (!v?.policy)
+                return (
+                  <p>
+                    Chưa tải được điều kiện nhận phòng và hủy phòng. Vui lòng kiểm tra ở bước đặt phòng.
+                  </p>
+                )
+              const p = v.policy
+              return (
+                <>
+                  <PolicySection title="Giờ nhận và trả phòng">
+                    <div className="policy-times">
+                      <div>
+                        <CalendarDays size={20} />
+                        <span>
+                          Nhận phòng<strong>Từ {p.checkIn}:00</strong>
+                        </span>
+                      </div>
+                      <div>
+                        <CalendarDays size={20} />
+                        <span>
+                          Trả phòng<strong>Trước {p.checkOut}:00</strong>
+                        </span>
+                      </div>
+                    </div>
+                    <p>
+                      Giờ địa phương Việt Nam (UTC+7). Nhận phòng sớm hoặc trả phòng muộn cần được lễ tân
+                      xác nhận theo tình trạng phòng và quy định đang áp dụng.
+                    </p>
+                  </PolicySection>
+                  <PolicySection title="Hủy phòng và hoàn tiền phòng">
+                    <p>
+                      Thời hạn hủy được tính lùi từ giờ nhận phòng ghi trong đơn. Mức hoàn tính trên số
+                      tiền phòng đã thanh toán theo điều kiện của đơn.
+                    </p>
+                    <dl className="policy-rates">
+                      <div>
+                        <dt>Trước ít nhất {p.full} giờ</dt>
+                        <dd>Hoàn 100%</dd>
+                      </div>
+                      <div>
+                        <dt>
+                          Từ {p.half} đến dưới {p.full} giờ
+                        </dt>
+                        <dd>Hoàn 50%</dd>
+                      </div>
+                      <div>
+                        <dt>Dưới {p.half} giờ</dt>
+                        <dd>Không hoàn</dd>
+                      </div>
+                      <div>
+                        <dt>Không đến trước {p.noShow}:00 hôm sau</dt>
+                        <dd>Không hoàn</dd>
+                      </div>
+                    </dl>
+                    <p>
+                      Trường hợp khách sạn hủy đơn, tiền phòng được hoàn đủ sau khi phê duyệt. Điều kiện
+                      giá phòng này không áp dụng cho khoản chuyển thử QR.
+                    </p>
+                  </PolicySection>
+                </>
+              )
+            }}
+          </Load>
+          <PolicySection title="Dịch vụ và lưu ý trong kỳ nghỉ">
+            <ul>
+              <li>
+                Yêu cầu dịch vụ qua lễ tân; chi phí được ghi nhận theo bảng giá tại thời điểm sử dụng.
+              </li>
+              <li>Giữ gìn tài sản, tôn trọng không gian chung và các khách lưu trú khác.</li>
+              <li>Kiểm tra chi tiết các khoản phát sinh trước khi hoàn tất trả phòng.</li>
+            </ul>
+          </PolicySection>
+          <PolicySection title="Thông tin về phiên bản trải nghiệm">
+            <p>
+              VNHotel hiện là mô hình thực hành, chưa cung cấp lưu trú. Giá phòng là dữ liệu tham khảo.
+              Khoản chuyển thử QR 5.000 ₫ là tiền thật, không phải tiền phòng; đối soát và hoàn thủ công,
+              không áp dụng tỷ lệ hoàn tiền phòng nêu trên. Xem{' '}
+              <Link to="/terms">điều khoản sử dụng</Link> trước khi tham gia.
+            </p>
+          </PolicySection>
+        </>
+      ) : page === 'privacy' ? (
+        <>
+          <p className="policy-intro">Thông tin cá nhân và dữ liệu tài khoản khi sử dụng VNHotel.</p>
+          <PolicySection title="Thông tin được xử lý">
+            <p>
+              Hệ thống lưu thông tin tài khoản, liên hệ, phiên đăng nhập, lịch sử đơn, giao dịch và mã
+              đối soát QR. Không nhập số giấy tờ tùy thân, thông tin thẻ hay dữ liệu nhạy cảm không cần
+              thiết.
+            </p>
+          </PolicySection>
+          <PolicySection title="Mục đích sử dụng">
+            <p>
+              Dữ liệu phục vụ xác thực tài khoản, quản lý đơn, gửi thông báo, hỗ trợ người dùng và đối
+              soát giao dịch. Đăng nhập Google và email xác thực sử dụng các dịch vụ tương ứng khi được
+              bật.
+            </p>
+          </PolicySection>
+          <PolicySection title="Quản lý dữ liệu cá nhân">
+            <p>
+              Bạn có thể cập nhật hồ sơ và sử dụng chức năng xuất dữ liệu hoặc gửi yêu cầu quyền riêng tư
+              trong trang cá nhân. Lịch sử tài chính cần được lưu để đối soát. Không chia sẻ mật khẩu, mã
+              OTP hoặc thông tin đăng nhập với người khác.
+            </p>
+          </PolicySection>
+          <PolicySection title="Phạm vi">
+            <p>
+              Đây là phiên bản thực hành, chưa phải chính sách vận hành của một cơ sở lưu trú thương mại.
+            </p>
+          </PolicySection>
+        </>
       ) : (
-        <Load data={data}>
-          {({ items: [v] }) =>
-            v && (
-              <>
-                <p>
-                  Mỗi đơn một phòng từ 1 đến 30 đêm. Nhận từ {v.policy.checkIn}h, trả trước{' '}
-                  {v.policy.checkOut}h, theo giờ Việt Nam. Đơn trực tuyến giữ phòng tạm thời trong 15
-                  phút; báo đã chuyển đúng hạn gia hạn chờ đối soát 24 giờ. Xác nhận đơn đồ án không xác
-                  nhận lưu trú.
-                </p>
-                <p>
-                  Chính sách minh họa giá phòng (không áp dụng cho khoản QR 5.000 ₫): hủy trước giờ nhận
-                  ít nhất {v.policy.full} giờ được hoàn 100%, từ {v.policy.half} đến dưới {v.policy.full}{' '}
-                  giờ hoàn 50%. Hủy sau mốc này hoặc không đến trước {v.policy.noShow}h hôm sau sẽ không
-                  được hoàn. Khách sạn hủy sẽ hoàn đủ sau phê duyệt.
-                </p>
-              </>
-            )
-          }
-        </Load>
+        <>
+          <p className="policy-intro">Điều kiện sử dụng hệ thống VNHotel.</p>
+          <PolicySection title="Giới thiệu VNHotel">
+            <p>
+              VNHotel là mô hình khách sạn giả định tại Đà Lạt, chưa cung cấp dịch vụ lưu trú thực tế.
+              Hình ảnh khách sạn và phòng được tạo bằng AI để minh họa thiết kế; không đại diện cho một
+              cơ sở đang hoạt động.
+            </p>
+          </PolicySection>
+          <PolicySection title="Tài khoản và thông tin đặt phòng">
+            <p>
+              Người tham gia phải đủ 18 tuổi. Bảo mật thông tin đăng nhập, dùng dữ liệu thử nghiệm phù
+              hợp, không nhập giấy tờ thật. Kiểm tra chi tiết đơn và điều kiện hủy trước khi xác nhận.
+              Không dùng hệ thống để giả mạo người khác hoặc thực hiện giao dịch trái phép.
+            </p>
+          </PolicySection>
+          <PolicySection title="Thanh toán và đối soát">
+            <p>
+              Giá phòng hiển thị chỉ mang tính tham khảo. Nếu chọn tham gia chuyển thử QR, khoản 5.000 ₫
+              được chuyển bằng tiền thật vào tài khoản nhận hiển thị tại bước thanh toán, không phải tiền
+              phòng hoặc đặt cọc lưu trú. Chỉ chuyển đúng số tiền sau khi đọc thông tin và đồng ý; xác
+              nhận và hoàn tiền được xử lý thủ công. Website không tự thu hoặc hoàn tiền qua ngân hàng.
+            </p>
+          </PolicySection>
+          <PolicySection title="Chính sách áp dụng">
+            <p>
+              Điều kiện nhận phòng và hủy theo <Link to="/policy">chính sách lưu trú</Link>. Việc xác
+              nhận đơn trong hệ thống không xác lập quyền lưu trú tại một khách sạn thật. Vui lòng đọc{' '}
+              <Link to="/privacy">chính sách quyền riêng tư</Link> để biết cách hệ thống xử lý thông tin.
+            </p>
+          </PolicySection>
+        </>
       )}
       <CTA to="/rooms">Tìm phòng</CTA>
     </div>

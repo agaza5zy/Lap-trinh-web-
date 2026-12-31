@@ -155,9 +155,8 @@ function App() {
           <span>Đà Lạt · Việt Nam</span>
           <Link to="/terms">Điều khoản</Link>
           <Link to="/privacy">Quyền riêng tư</Link>
-          <span>
-            Website đồ án · Không cung cấp lưu trú · Khoản kiểm thử 5.000 ₫ mỗi đơn · Hoàn thủ công
-          </span>
+          <Link to="/policy">Chính sách lưu trú</Link>
+          <span className="footer-project">Phiên bản trải nghiệm · Chưa cung cấp lưu trú</span>
         </div>
       </footer>
     </Session.Provider>

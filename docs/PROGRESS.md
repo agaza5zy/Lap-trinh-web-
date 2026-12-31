@@ -96,3 +96,7 @@ Chưa chạy Docker, CI GitHub, Azure hoặc Vercel. Cần thay host mẫu khi t
 ## 2026-12-31 – Phục hồi kết nối Azure SQL
 - Loại bỏ việc cache Promise bị reject; dùng chung kết nối đang thiết lập, thử lại có giới hạn với lỗi tạm thời và ghi log mã lỗi không chứa nội dung lỗi. Không retry truy vấn/giao dịch, không thay migration hoặc cấu hình Azure.
 - PASS: 5 kiểm thử mô phỏng pool, lint, build. SKIPPED_MISSING_CREDENTIALS: tích hợp với Azure SQL thật và kiểm tra AutoPause/Resume sau deploy chưa chạy.
+
+## 2026-12-31 – Nội dung và chính sách khách hàng
+- Chỉnh trang chủ, chân trang và ba trang chính sách; không đổi giá, số phòng, danh mục dịch vụ, Backend, SQL, QR hay quy tắc nghiệp vụ. Giữ thông báo phạm vi trải nghiệm ngắn ở chân trang; thông tin ảnh và tiền thật trong điều khoản/bước giao dịch.
+- PASS: lint, build, 3 kiểm thử giao diện chính sách và 4 kiểm thử QR với API mock. SQL thật và kiểm thử toàn hệ thống chưa chạy trong môi trường này; chưa triển khai Vercel.
