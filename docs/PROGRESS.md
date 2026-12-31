@@ -100,3 +100,9 @@ Chưa chạy Docker, CI GitHub, Azure hoặc Vercel. Cần thay host mẫu khi t
 ## 2026-12-31 – Nội dung và chính sách khách hàng
 - Chỉnh trang chủ, chân trang và ba trang chính sách; không đổi giá, số phòng, danh mục dịch vụ, Backend, SQL, QR hay quy tắc nghiệp vụ. Giữ thông báo phạm vi trải nghiệm ngắn ở chân trang; thông tin ảnh và tiền thật trong điều khoản/bước giao dịch.
 - PASS: lint, build, 3 kiểm thử giao diện chính sách và 4 kiểm thử QR với API mock. SQL thật và kiểm thử toàn hệ thống chưa chạy trong môi trường này; chưa triển khai Vercel.
+
+## 2026-12-31 – Xác minh nhận phòng và phân phòng tại quầy
+- Giữ khóa công suất phòng vật lý nội bộ theo toàn kỳ, che số phòng trước check-in, chỉ công bố phòng chính thức khi xác minh thành công. Lễ tân xác nhận danh tính giả lập, mã đơn và OTP từ email xác minh chủ tài khoản; chọn phòng sạch, đúng hạng và khả dụng toàn kỳ còn lại. Không lưu thông tin giấy tờ thật.
+- Thêm migration 011 (arrival_email, arrival_challenges), không sửa/xóa migration hay dữ liệu cũ. QR đã đối soát được check-in/check-out mô phỏng, không nhận tiền phòng hay cung cấp lưu trú thật. Quyền lợi thực tế không được bảo đảm bằng bản demo.
+- PASS: lint, build, 17 kiểm thử API/pool với mock (7 test mới về nhận phòng); OpenAPI 119 operations. SQL Server thực không có kết nối local, chưa chạy migration 011 trên Azure, chưa thử SMTP thực và chưa triển khai.
+- PASS: 8 Playwright kiểm thử giao diện với API mock (gồm luồng lễ tân mới và hồi quy QR/chính sách). Chromium hệ thống thiếu binary; đã chạy lại thành công với Chromium local có sẵn.

@@ -15,6 +15,7 @@ import {
   Empty,
   CTA,
   vn,
+  client,
 } from './lib'
 export function Orders() {
   const [page, set] = useState(1),
@@ -54,7 +55,7 @@ export function Orders() {
                         {b.code} · {b.guest_name}
                       </small>
                       <h3>
-                        {b.name} · {b.roomNumber}
+                        {b.name} · {b.roomNumber || 'Phân phòng khi nhận phòng'}
                       </h3>
                     </div>
                     <span>
@@ -192,6 +193,138 @@ function Cancel({ url, staff, real }) {
     </div>
   )
 }
+function ArrivalPanel({ b, url }) {
+  const rooms = useData(url + '/checkin-rooms')
+  const [code, setCode] = useState('')
+  const [otp, setOtp] = useState('')
+  const [room, setRoom] = useState('')
+  const [names, setNames] = useState(Array.from({ length: b.guest_count }, () => ''))
+  const [verified, setVerified] = useState(false)
+  const [sent, setSent] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
+  const [reason, setReason] = useState('')
+  return (
+    <section className="panel stack">
+      <h3>Xác minh nhận phòng</h3>
+      <p>
+        Chỉ thực hành nghiệp vụ. Đối chiếu giấy tờ giả lập của từng khách; không nhập số hay ảnh CCCD
+        thật.
+      </p>
+      <p>
+        OTP gửi đến email đã xác minh của chủ tài khoản đặt phòng, không gửi đến địa chỉ do lễ tân nhập.
+      </p>
+      <Action
+        go={async () => {
+          await call(url + '/checkin-otp', {})
+          setSent(true)
+          setOtp('')
+          return 'Đã gửi OTP nhận phòng, hiệu lực 5 phút.'
+        }}
+      >
+        {sent ? 'Gửi lại OTP' : 'Gửi OTP nhận phòng'}
+      </Action>
+      <Load data={rooms}>
+        {({ items }) => (
+          <form
+            className="stack"
+            onSubmit={async (e) => {
+              e.preventDefault()
+              setBusy(true)
+              setMessage('')
+              try {
+                await call(url + '/checkin', {
+                  bookingCode: code,
+                  otp,
+                  roomId: Number(room),
+                  guests: names.map((name) => ({ name, verified })),
+                  ...(reason.trim() ? { reason: reason.trim() } : {}),
+                })
+                setOtp('')
+                await client.invalidateQueries()
+              } catch (error) {
+                setOtp('')
+                setMessage(error.message)
+              } finally {
+                setBusy(false)
+              }
+            }}
+          >
+            <label>
+              Mã đặt phòng khách cung cấp
+              <input required maxLength={16} value={code} onChange={(e) => setCode(e.target.value)} />
+            </label>
+            {names.map((value, i) => (
+              <label key={i}>
+                {i === 0 ? 'Họ tên người lưu trú chính' : 'Họ tên khách ' + (i + 1)}
+                <input
+                  required
+                  minLength={2}
+                  maxLength={100}
+                  value={value}
+                  onChange={(e) => {
+                    setVerified(false)
+                    setNames((old) => old.map((n, j) => (j === i ? e.target.value : n)))
+                  }}
+                />
+              </label>
+            ))}
+            <label className="row">
+              <input
+                type="checkbox"
+                required
+                checked={verified}
+                onChange={(e) => setVerified(e.target.checked)}
+              />{' '}
+              Đã đối chiếu danh tính tất cả khách và người lưu trú chính khớp đơn
+            </label>
+            <label>
+              Phòng sẵn sàng toàn kỳ
+              <select required value={room} onChange={(e) => setRoom(e.target.value)}>
+                <option value="">Chọn phòng</option>
+                {items.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.roomNumber}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {!items.length && (
+              <p role="alert">
+                Chưa có phòng sạch và khả dụng. Không thể check-in; kiểm tra sơ đồ phòng.
+              </p>
+            )}
+            <label>
+              OTP nhận phòng
+              <input
+                aria-label="OTP nhận phòng"
+                required
+                autoComplete="one-time-code"
+                inputMode="numeric"
+                pattern="[0-9]{6}"
+                maxLength={6}
+                value={otp}
+                onChange={(e) => setOtp(e.target.value)}
+              />
+            </label>
+            <label>
+              Lý do nhận sớm (nếu có)
+              <input maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} />
+            </label>
+            {message && (
+              <p role="alert" className="error">
+                {message}
+              </p>
+            )}
+            <button disabled={busy || !verified || !room || !sent || !items.length}>
+              Xác minh và check-in
+            </button>
+          </form>
+        )}
+      </Load>
+    </section>
+  )
+}
 export function Order() {
   const { id } = useParams(),
     { user } = useSession()
@@ -222,7 +355,7 @@ export function Order() {
                   <h2>{b.code}</h2>
                   <span className="pill">{vn(b.status)}</span>
                   <h3>
-                    {b.name} · Phòng {b.roomNumber}
+                    {b.name} · {b.roomNumber ? 'Phòng ' + b.roomNumber : 'Phân phòng khi nhận phòng'}
                   </h3>
                   <p>
                     {b.guest_name} · {b.guest_phone} · {b.guest_count} khách
@@ -285,6 +418,23 @@ export function Order() {
                 </details>
               </div>
               <aside>
+                {staff && confirmed && b.checkIn <= day() && day() < b.checkOut && (
+                  <ArrivalPanel key={b.id} b={b} url={url} />
+                )}
+                {staff && staying && (
+                  <section className="panel stack">
+                    <h3>Trả phòng</h3>
+                    <p>Hoàn tất kỳ lưu trú kiểm thử và chuyển phòng sang cần vệ sinh.</p>
+                    <SmartForm
+                      fields={{ reason: 'text' }}
+                      submit="Check-out"
+                      onSave={async (d) => {
+                        await call(url + '/checkout', d.reason ? { reason: d.reason } : {})
+                        return 'Đã trả phòng'
+                      }}
+                    />
+                  </section>
+                )}
                 {b.qr_checkout && (
                   <div className="panel stack">
                     <h3>Thanh toán QR · 5.000 ₫</h3>

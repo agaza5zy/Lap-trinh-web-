@@ -2,21 +2,8 @@ import * as queriesSQL from '../repositories/staff.js'
 import { checkShift, shiftCondition } from '../repositories/operations.js'
 import { z } from 'zod'
 import { q, transaction } from '../repositories/sql.js'
-import {
-  check,
-  day,
-  endpoint,
-  desk,
-  name,
-  reason,
-  money,
-  id,
-  random,
-  hash,
-  audit,
-  list,
-} from './core.js'
-import { own, key, expire, transition, free, summary, paging, lock } from './inventory.js'
+import { check, day, endpoint, desk, reason, money, id, random, hash, audit, list } from './core.js'
+import { own, key, expire, transition, free, summary, paging, lock, bookingView } from './inventory.js'
 export const hk = ['HOUSEKEEPING', 'ADMIN']
 export const roomSQL = queriesSQL.roomMap
 export async function dirty(run, room) {
@@ -68,7 +55,12 @@ export function staff(api) {
       transaction(async (run) => {
         await expire(run)
         const b = await own(run, r)
-        check(!b.qr_checkout, 409, 'QR_ONLY', 'Đơn kiểm thử QR không có nghiệp vụ lưu trú thật')
+        check(
+          !b.qr_checkout || path === 'checkout',
+          409,
+          'QR_ONLY',
+          'Đơn kiểm thử QR không có nghiệp vụ lưu trú thật',
+        )
         await lock(run, b.roomTypeId)
         if (path === 'services') {
           const actor = r.user.id,
@@ -96,10 +88,12 @@ export function staff(api) {
       check(await checkShift(q, r.user.id, d.shift), 403, 'FORBIDDEN', 'Chỉ xem được ca của mình')
       return {
         date,
-        bookings: await q(
-          summary + queriesSQL.dashboardFilter + shiftCondition + ' order by b.id desc',
-          { date, shift: d.shift || 0 },
-        ),
+        bookings: (
+          await q(summary + queriesSQL.dashboardFilter + shiftCondition + ' order by b.id desc', {
+            date,
+            shift: d.shift || 0,
+          })
+        ).map(bookingView),
         dirty: (await q(queriesSQL.countDirty))[0].n,
       }
     },
@@ -127,46 +121,6 @@ export function staff(api) {
   endpoint(api, 'get', '/services', null, null, async () => list(await q(queriesSQL.services)))
   command('cash-payments', { amount: money, method: z.enum(['CASH', 'CASH_BANK_DEMO']) }, cash)
   command(
-    'checkin',
-    {
-      guests: z
-        .array(z.strictObject({ name, verified: z.literal(true) }))
-        .min(1)
-        .max(20),
-      reason: reason.optional(),
-    },
-    async (run, r, b, d) => {
-      check(
-        b.status === 'CONFIRMED' && b.checkIn === day() && d.guests.length === b.guest_count,
-        409,
-        'INVALID_STATE',
-        'Kiểm tra ngày nhận và số khách',
-      )
-      const p = JSON.parse(b.policy_snapshot)
-      check(
-        (new Date().getUTCHours() + 7) % 24 >= p.checkIn || (p.allowEarly !== false && d.reason),
-        422,
-        'EARLY',
-        'Kiểm tra chính sách và lý do nhận sớm',
-      )
-      check(
-        ['CLEAN', 'INSPECTED'].includes(b.cleaning) &&
-          !(await run(queriesSQL.occupiedRoom, { room: b.roomId })).length,
-        422,
-        'ROOM_NOT_READY',
-        'Phòng chưa sẵn sàng',
-      )
-      check(b.source === 'STAFF' || b.paid >= b.total)
-      for (const guest of d.guests)
-        await run(queriesSQL.recordGuest, {
-          item: b.itemId,
-          name: guest.name,
-          actor: r.user.id,
-        })
-      await transition(run, b, 'CHECKED_IN', r, d.reason)
-    },
-  )
-  command(
     'services',
     { serviceId: id, quantity: z.number().int().min(1).max(100) },
     async (run, r, b, d) => {
@@ -186,7 +140,7 @@ export function staff(api) {
   )
   command('checkout', { reason: reason.optional() }, async (run, r, b, d) => {
     check(b.status === 'CHECKED_IN')
-    check(b.total === b.paid, 422, 'BALANCE_DUE', 'Cần thanh toán đủ công nợ')
+    check(b.qr_checkout || b.total === b.paid, 422, 'BALANCE_DUE', 'Cần thanh toán đủ công nợ')
     check(
       day() < b.checkOut ||
         (day() === b.checkOut &&
@@ -199,10 +153,12 @@ export function staff(api) {
     await run(queriesSQL.closeStay, { item: b.itemId })
     await transition(run, b, 'COMPLETED', r, d.reason)
     await dirty(run, b.roomId)
-    return { charges: b.total, paid: b.paid, balance: 0 }
+    return b.qr_checkout
+      ? { ok: true, simulatedStay: true }
+      : { charges: b.total, paid: b.paid, balance: 0 }
   })
   command('assign-room', { roomId: id, reason }, async (run, r, b, d) => {
-    check(['CONFIRMED', 'CHECKED_IN'].includes(b.status) && d.roomId !== b.roomId)
+    check(b.status === 'CHECKED_IN' && d.roomId !== b.roomId)
     const a = b.checkIn < day() ? day() : b.checkIn
     check(a < b.checkOut)
     const room = (await free(run, { ...b, checkIn: a })).find((x) => x.id === d.roomId)

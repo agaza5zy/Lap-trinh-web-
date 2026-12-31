@@ -7,7 +7,7 @@ export const readPolicy = "select value,version from hotel_settings where settin
 export const lockType =
   "declare @rc int,@resource nvarchar(100)=concat('roomtype:',@type); exec @rc=sys.sp_getapplock @Resource=@resource,@LockMode='Exclusive',@LockOwner='Transaction',@LockTimeout=5000; if @rc<0 throw 51000,'LOCK_TIMEOUT',1;"
 
-export const availableRooms = `select r.id,r.room_type_id,r.housekeeping_status from rooms r join room_types t on t.id=r.room_type_id
+export const availableRooms = `select r.id,r.room_number,r.room_type_id,r.housekeeping_status from rooms r join room_types t on t.id=r.room_type_id
 where r.operational_status='ACTIVE' and t.is_sellable=1 and t.is_active=1 and (@type=0 or t.id=@type)
 and not exists(select 1 from room_blocks where room_id=r.id and status='ACTIVE' and start_date<@b and end_date>@a)
 and not exists(select 1 from room_nights n join booking_items i on i.id=n.booking_item_id join bookings b on b.id=i.booking_id where n.room_id=r.id and n.stay_date>=@a and n.stay_date<@b and b.id<>@ignore and (b.status<>'PENDING_PAYMENT' or b.expires_at>sysutcdatetime())) order by r.id`
@@ -34,7 +34,7 @@ export const expirePayments =
 export const allocate = `insert room_nights select @room,[date],@item from openjson(@data) with ([date] date)
 insert booking_nightly_rates select @item,[date],price from openjson(@data) with ([date] date,price bigint)`
 
-export const bookingSummary = `select b.id,b.code,b.user_id,b.guest_name,b.guest_phone,b.guest_email,b.note,b.source,b.guest_count,b.status,b.subtotal,b.discount,b.total,b.policy_snapshot,b.voucher,b.created_at,b.qr_checkout,(select status from experience_transfers where booking_id=b.id and is_booking_payment=1) qr_status,convert(char(10),b.check_in,23) checkIn,convert(char(10),b.check_out,23) checkOut,b.expires_at expiresAt,i.room_type_id roomTypeId,i.room_id roomId,i.id itemId,t.name,r.room_number roomNumber,r.housekeeping_status cleaning,
+export const bookingSummary = `select b.id,b.code,b.user_id,b.guest_name,b.guest_phone,b.guest_email,b.arrival_email,b.note,b.source,b.guest_count,b.status,b.subtotal,b.discount,b.total,b.policy_snapshot,b.voucher,b.created_at,b.qr_checkout,(select status from experience_transfers where booking_id=b.id and is_booking_payment=1) qr_status,convert(char(10),b.check_in,23) checkIn,convert(char(10),b.check_out,23) checkOut,b.expires_at expiresAt,i.room_type_id roomTypeId,i.room_id roomId,i.id itemId,t.name,r.room_number roomNumber,r.housekeeping_status cleaning,
 coalesce((select sum(amount) from payments where booking_id=b.id and status='SUCCEEDED'),0)-coalesce((select sum(f.amount) from refunds f join payments p on p.id=f.payment_id where p.booking_id=b.id and f.status<>'REJECTED'),0) paid
 from bookings b join booking_items i on b.id=i.booking_id join room_types t on t.id=i.room_type_id join rooms r on r.id=i.room_id `
 
@@ -43,8 +43,8 @@ export const ownedBooking = 'where b.id=@id and (@staff=1 or b.user_id=@uid)'
 export const replay =
   'select id,payload_hash from bookings where created_by=@uid and idempotency_key=@token'
 
-export const createBooking = `insert bookings(code,user_id,guest_name,guest_phone,guest_email,note,source,check_in,check_out,guest_count,status,expires_at,subtotal,discount,total,policy_snapshot,idempotency_key,created_by,payload_hash,voucher,qr_checkout)
-values(@code,@owner,@guest,@phone,@mail,@note,@source,@a,@b,@guests,@status,case when @source='WEB' then dateadd(minute,15,sysutcdatetime()) end,@subtotal,@discount,@total,@policy,@token,@uid,@digest,@voucher,case when @source='WEB' then 1 else 0 end)
+export const createBooking = `insert bookings(code,user_id,guest_name,guest_phone,guest_email,note,source,check_in,check_out,guest_count,status,expires_at,subtotal,discount,total,policy_snapshot,idempotency_key,created_by,payload_hash,voucher,qr_checkout,arrival_email)
+values(@code,@owner,@guest,@phone,@mail,@note,@source,@a,@b,@guests,@status,case when @source='WEB' then dateadd(minute,15,sysutcdatetime()) end,@subtotal,@discount,@total,@policy,@token,@uid,@digest,@voucher,case when @source='WEB' then 1 else 0 end,@arrivalEmail)
 declare @booking int=scope_identity()
 insert booking_items values(@booking,@room,@type)
 declare @item int=scope_identity()
@@ -63,7 +63,7 @@ export const calendarRules =
   'select *,convert(char(10),start_date,23) a,convert(char(10),end_date,23) b from price_rules where is_active=1'
 
 export const searchFilter =
-  "where (@staff=1 or b.user_id=@uid) and (@search='' or charindex(@search,concat(b.code,N' ',b.guest_name,N' ',b.guest_phone,N' ',r.room_number) collate Vietnamese_CI_AI)>0)"
+  "where (@staff=1 or b.user_id=@uid) and (@search='' or charindex(@search,concat(b.code,N' ',b.guest_name,N' ',b.guest_phone,N' ',case when b.status in ('CHECKED_IN','COMPLETED') then r.room_number end) collate Vietnamese_CI_AI)>0)"
 
 export const bookingStatusFilter = " and (@status='' or b.status=@status)"
 

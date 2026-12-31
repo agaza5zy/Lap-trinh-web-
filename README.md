@@ -132,3 +132,13 @@ Backend không giữ Promise kết nối đã thất bại. Lỗi kết nối t�
 ### Nội dung khách hàng và chính sách lưu trú
 
 Trang chủ giữ danh mục và giá hiện có, không lặp thông báo kiểm thử dưới bộ lọc hoặc danh mục dịch vụ. Điều khoản giới thiệu VNHotel là mô hình giả định; hình ảnh minh họa và phạm vi giao dịch QR được giải thích ở Điều khoản và bước giao dịch. Chính sách nhận/trả phòng và tỷ lệ hoàn tiền phòng đọc từ API để đồng nhất với cấu hình của Admin. Chính sách này là nội dung thử nghiệm, không phải chính sách của cơ sở kinh doanh thật.
+
+### Nhận phòng xác minh OTP (migration 011)
+
+- Khách chọn hạng phòng và khoảng lưu trú. DB vẫn giữ một phòng kỹ thuật liên tục theo từng đêm để khóa công suất, nhưng API không công bố số phòng trước check-in. Lễ tân chọn phòng sẵn sàng đúng hạng khi khách đến; backend kiểm tra lại toàn bộ thời gian còn lại, bảo trì, vệ sinh và khách đang ở dưới khóa giao dịch.
+- Khi nhận phòng, nhập mã đặt phòng, họ tên người lưu trú chính và khách đi cùng, xác nhận đã đối chiếu danh tính. Chỉ dùng giấy tờ/thông tin giả lập trong đồ án; không lưu ảnh hoặc số CCCD. Quyền hạn Admin/Lễ tân được kiểm tra tại server.
+- OTP gửi tới email đã xác minh của **chủ tài khoản đặt phòng**, lưu snapshot tại thời điểm đặt. Đặt hộ: chủ tài khoản xác nhận quyền nhận phòng cho người có tên trong đơn. Email không khớp, tài khoản bị khóa, SMTP chưa bật, đơn chưa xác nhận hoặc ngoài kỳ lưu trú đều không thể bypass. Đơn cũ chỉ được dùng nếu email đặt phòng khớp email đang xác minh. Không tự thay đổi email cũ.
+- OTP riêng cho từng booking, HMAC với OTP_HMAC_KEY và nonce, 6 số, 5 phút, 5 lần thử mỗi mã, chờ 60 giây và tối đa 5 lượt gửi/giờ/đơn. Dùng một lần; cấp lại mã vô hiệu mã trước; ghi audit không chứa OTP. Check-in, phân phòng, khách lưu trú và tiêu thụ OTP cùng giao dịch.
+- QR 5.000 VND chỉ là khoản trải nghiệm; các đơn QR đã được Admin đối soát có thể thực hành check-in/check-out, không cấp quyền lưu trú thật và không thu tiền phòng. Không thay đổi danh mục, giá, SMTP, Google OAuth hay tài khoản nhận tiền.
+- Azure: sao lưu trước, chạy Apply-Arrival-Azure.sql bằng SQL admin trên VNHotel_Lab_a1b2c3d4 (không seed/reset), xác nhận migration 011, sau đó deploy backend từ cùng commit rồi frontend. Backend mới cần migration 011 để readiness hoạt động. Kiểm tra /api/v1/health/ready và thử OTP với tài khoản test do chính bạn kiểm soát; không cần chuyển tiền thật để kiểm thử tự động.
+- Local: dùng npm run db:migrate cho DB local đã khởi tạo; không chạy seed trên dữ liệu đang sử dụng.

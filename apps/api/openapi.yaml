@@ -3412,108 +3412,6 @@ paths:
                 - amount
                 - method
               additionalProperties: false
-  /bookings/{id}/checkin:
-    post:
-      tags:
-        - bookings
-      summary: POST /bookings/{id}/checkin
-      description: Quyền ADMIN, RECEPTIONIST. Khách chỉ thao tác trên dữ liệu của mình.
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-        - in: header
-          name: X-CSRF-Token
-          required: true
-          schema:
-            type: string
-      responses:
-        "200":
-          description: Thành công
-          content:
-            application/json:
-              schema:
-                type: object
-                properties: {}
-        "400":
-          description: Dữ liệu không hợp lệ
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "401":
-          description: Cần đăng nhập
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "403":
-          description: Thiếu quyền, CSRF hoặc cần xác thực lại
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "404":
-          description: Không tìm thấy
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "409":
-          description: Xung đột trạng thái
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "429":
-          description: Vượt giới hạn yêu cầu
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        default:
-          description: Lỗi kiểm tra dữ liệu, xác thực, quyền, xung đột, giới hạn hoặc dịch
-            vụ
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-      security:
-        - session: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                guests:
-                  minItems: 1
-                  maxItems: 20
-                  type: array
-                  items:
-                    type: object
-                    properties:
-                      name:
-                        type: string
-                        minLength: 2
-                        maxLength: 100
-                      verified:
-                        type: boolean
-                        const: true
-                    required:
-                      - name
-                      - verified
-                    additionalProperties: false
-                reason:
-                  type: string
-                  minLength: 2
-                  maxLength: 300
-              required:
-                - guests
-              additionalProperties: false
   /bookings/{id}/services:
     post:
       tags:
@@ -4008,6 +3906,265 @@ paths:
                 $ref: "#/components/schemas/Error"
       security:
         - session: []
+  /bookings/{id}/checkin-rooms:
+    get:
+      tags:
+        - bookings
+      summary: GET /bookings/{id}/checkin-rooms
+      description: Quyền ADMIN, RECEPTIONIST. Khách chỉ thao tác trên dữ liệu của mình.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties: {}
+        "400":
+          description: Dữ liệu không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Cần đăng nhập
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Thiếu quyền, CSRF hoặc cần xác thực lại
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Không tìm thấy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Xung đột trạng thái
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Vượt giới hạn yêu cầu
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        default:
+          description: Lỗi kiểm tra dữ liệu, xác thực, quyền, xung đột, giới hạn hoặc dịch
+            vụ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - session: []
+  /bookings/{id}/checkin-otp:
+    post:
+      tags:
+        - bookings
+      summary: POST /bookings/{id}/checkin-otp
+      description: Quyền ADMIN, RECEPTIONIST. Khách chỉ thao tác trên dữ liệu của mình.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - in: header
+          name: X-CSRF-Token
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties: {}
+        "400":
+          description: Dữ liệu không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Cần đăng nhập
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Thiếu quyền, CSRF hoặc cần xác thực lại
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Không tìm thấy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Xung đột trạng thái
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Vượt giới hạn yêu cầu
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        default:
+          description: Lỗi kiểm tra dữ liệu, xác thực, quyền, xung đột, giới hạn hoặc dịch
+            vụ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties: {}
+              additionalProperties: false
+  /bookings/{id}/checkin:
+    post:
+      tags:
+        - bookings
+      summary: POST /bookings/{id}/checkin
+      description: Quyền ADMIN, RECEPTIONIST. Khách chỉ thao tác trên dữ liệu của mình.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - in: header
+          name: X-CSRF-Token
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties: {}
+        "400":
+          description: Dữ liệu không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Cần đăng nhập
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Thiếu quyền, CSRF hoặc cần xác thực lại
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Không tìm thấy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Xung đột trạng thái
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Vượt giới hạn yêu cầu
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        default:
+          description: Lỗi kiểm tra dữ liệu, xác thực, quyền, xung đột, giới hạn hoặc dịch
+            vụ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                bookingCode:
+                  type: string
+                  minLength: 1
+                  maxLength: 16
+                roomId:
+                  type: integer
+                  exclusiveMinimum: 0
+                  maximum: 2147483647
+                otp:
+                  type: string
+                  pattern: ^\d{6}$
+                guests:
+                  minItems: 1
+                  maxItems: 20
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      name:
+                        type: string
+                        minLength: 2
+                        maxLength: 100
+                      verified:
+                        type: boolean
+                        const: true
+                    required:
+                      - name
+                      - verified
+                    additionalProperties: false
+                reason:
+                  type: string
+                  minLength: 2
+                  maxLength: 300
+              required:
+                - bookingCode
+                - roomId
+                - otp
+                - guests
+              additionalProperties: false
   /admin/alerts:
     get:
       tags:

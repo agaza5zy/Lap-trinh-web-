@@ -451,7 +451,7 @@ export function Booking() {
                   Chỉ nhập dữ liệu thử nghiệm. Sau bước này bạn sẽ chọn phương thức thanh toán.
                 </small>
                 <label>
-                  Họ tên khách
+                  Họ tên người lưu trú chính
                   <input
                     required
                     minLength={2}
@@ -465,7 +465,17 @@ export function Booking() {
                 </label>
                 <label>
                   Email liên hệ
-                  <input required type="email" name="guestEmail" defaultValue={web ? user.email : ''} />
+                  <input
+                    required
+                    type="email"
+                    name="guestEmail"
+                    readOnly={web}
+                    defaultValue={web ? user.email : ''}
+                  />
+                  <small>
+                    OTP nhận phòng gửi tới email đã xác minh của tài khoản đặt phòng. Nếu đặt hộ, chủ tài
+                    khoản phải đồng ý nhận phòng qua OTP.
+                  </small>
                 </label>
                 <label>
                   Ghi chú

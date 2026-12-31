@@ -739,7 +739,7 @@ function BookingTable({ rows }) {
                 <small className="pms-cell-sub">{b.guest_name}</small>
               </td>
               <td>
-                <b>{b.roomNumber}</b>
+                <b>{b.roomNumber || 'Chưa phân phòng'}</b>
                 <small className="pms-cell-sub">{b.name}</small>
               </td>
               <td>

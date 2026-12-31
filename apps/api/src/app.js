@@ -4,6 +4,7 @@ import { security } from './services/security.js'
 import { media } from './services/media.js'
 import { extras } from './services/extras.js'
 import { admin } from './services/admin.js'
+import { arrival } from './services/arrival.js'
 import { staff } from './services/staff.js'
 import { finance } from './services/finance.js'
 import { inventory } from './services/inventory.js'
@@ -87,6 +88,7 @@ security(api)
 inventory(api)
 finance(api)
 staff(api)
+arrival(api)
 admin(api)
 extras(api)
 media(api)

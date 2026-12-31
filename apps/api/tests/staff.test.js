@@ -3,7 +3,7 @@ import { agent } from './helper.js'
 import { close } from '../src/repositories/sql.js'
 import { day } from '../src/services/core.js'
 afterAll(close)
-it('new orders require customer and do not permit desk payment, check-in or real lodging', async () => {
+it('new orders require customer and do not permit desk payment, check-in before confirmation or real lodging', async () => {
   const desk = await agent('desk'),
     h = await agent('clean'),
     a = await agent('guest1')
@@ -23,7 +23,12 @@ it('new orders require customer and do not permit desk payment, check-in or real
   const url = '/bookings/' + b.id
   expect(b.qr_checkout).toBeTruthy()
   await desk
-    .post(url + '/checkin', { guests: [{ name: 'An An', verified: true }], reason: 'Kiểm tra' })
+    .post(url + '/checkin', {
+      bookingCode: b.code,
+      roomId: 1,
+      otp: '123456',
+      guests: [{ name: 'An An', verified: true }],
+    })
     .expect(409)
   await desk.post(url + '/cash-payments', { method: 'CASH', amount: 5000 }).expect(409)
   await a.post(url + '/cancel', { reason: 'Kiểm thử' }).expect(200)

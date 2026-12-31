@@ -169,6 +169,16 @@ export async function allocate(run, item, room, nightly) {
   await run(queriesSQL.allocate, { item, room, data: JSON.stringify(nightly) })
 }
 export const summary = queriesSQL.bookingSummary
+export function bookingView(b) {
+  const { arrival_email: unused, ...view } = b
+  void unused
+  if (!['CHECKED_IN', 'COMPLETED'].includes(b.status)) {
+    view.roomId = null
+    view.roomNumber = null
+    view.cleaning = null
+  }
+  return view
+}
 export async function own(run, r, id = r.item) {
   const [b] = await run(summary + queriesSQL.ownedBooking, {
     id,
@@ -199,7 +209,7 @@ async function create(r, d) {
     const [old] = await run(queriesSQL.replay, { uid, token })
     if (old) {
       check(old.payload_hash === digest)
-      return own(run, r, old.id)
+      return bookingView(await own(run, r, old.id))
     }
     const rooms = []
     const [v] = await quotes(run, d, 0, rooms)
@@ -218,6 +228,7 @@ async function create(r, d) {
       guest: d.guestName,
       phone: d.guestPhone,
       mail: d.guestEmail,
+      arrivalEmail: web ? r.user.email : null,
       note: d.note,
       source: web ? 'WEB' : 'STAFF',
       a: d.checkIn,
@@ -237,7 +248,7 @@ async function create(r, d) {
       digest,
       voucher: d.voucherCode,
     })
-    return own(run, r, b.id)
+    return bookingView(await own(run, r, b.id))
   })
 }
 export const paging = {
@@ -355,7 +366,7 @@ export function inventory(api) {
         p,
       )
       const [row] = await q(queriesSQL.searchCount + where, p)
-      return { items, page: d.page, pageSize: d.pageSize, total: row.total }
+      return { items: items.map(bookingView), page: d.page, pageSize: d.pageSize, total: row.total }
     },
   )
   endpoint(api, 'get', '/bookings/:id', sales, null, async (r) => {
@@ -366,7 +377,7 @@ export function inventory(api) {
       b = await own(q, r)
     }
     return {
-      ...b,
+      ...bookingView(b),
       paymentOptions: b.qr_checkout
         ? [
             { method: 'BIDV', label: 'BIDV – VietQR', provider: 'manual-qr' },
